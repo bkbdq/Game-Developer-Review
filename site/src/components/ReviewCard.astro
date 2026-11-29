@@ -2,7 +2,7 @@
 import { taxonomy, label, month, type Review } from '../lib/data';
 interface Props { review: Review; projectName?: string; projectFilter?: string; showTenure?: boolean }
 const {review:r,projectName,projectFilter,showTenure=false}=Astro.props;
-const meta = [projectName, showTenure && label(taxonomy.tenures, r.profile?.tenure)].filter(Boolean).join(' · ');
+const tenure = showTenure && label(taxonomy.tenures, r.profile?.tenure);
 ---
 <article class="panel review" data-project={projectFilter}>
   <div class="review-line">
@@ -11,10 +11,26 @@ const meta = [projectName, showTenure && label(taxonomy.tenures, r.profile?.tenu
   </div>
   {r.title && <h3>{r.title}</h3>}
   {r.comment.length>140 ? <details><summary><span class="excerpt">{r.comment.slice(0,120)}… <em>展开全文</em></span><em class="collapse">收起全文</em></summary><p>{r.comment}</p></details> : <p>{r.comment}</p>}
-  {meta && <div class="review-meta">{meta}</div>}
+  {(projectName || tenure) && <div class="review-meta">
+    {projectName && <span class="review-project">{projectName}</span>}
+    {tenure && <span>{tenure}</span>}
+  </div>}
 </article>
 
 <style>
   .review summary { display:block; list-style:none; }
   .review summary::-webkit-details-marker { display:none; }
+  .review-meta { display:flex; flex-wrap:wrap; align-items:center; gap:6px 10px; }
+  .review-project {
+    max-width:100%;
+    padding:3px 9px;
+    border-inline-start:3px solid #78cfcf;
+    border-radius:3px;
+    background:#294552;
+    color:#d8f4f2;
+    font-size:15px;
+    font-weight:650;
+    line-height:1.45;
+    overflow-wrap:anywhere;
+  }
 </style>

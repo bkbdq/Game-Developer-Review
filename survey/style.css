@@ -167,5 +167,7 @@ footer {
 
 .company-entry { display:flex; gap:.45rem; }
 .company-entry input { flex:1; min-width:0; }
+.company-entry input::-webkit-calendar-picker-indicator { visibility:hidden; width:0; padding:0; }
+.company-entry input::-webkit-list-button { display:none; }
 .company-entry select { width:7.5em; }
 .company-entry select[hidden] { display:none; }

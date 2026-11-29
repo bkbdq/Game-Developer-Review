@@ -15,26 +15,25 @@ const sorted = index.companies.map(c => {
   return {
     ...c, aliases: companyAliases(c.id), art, titles, picturedProject, card:picturedProject?.thumb ?? defaultArtwork,
     rating: companyRatings.get(c.id)!,
-    mean: c.reviewCount ? Object.entries(c.scoreDistribution).reduce((sum,[score,count])=>sum + Number(score)*count,0) / c.reviewCount : -1,
   };
-}).sort((a,b) => b.rating.gradeRank-a.rating.gradeRank || b.reviewCount-a.reviewCount || a.name.localeCompare(b.name,'zh-CN'));
+}).sort((a,b) => b.rating.gradeRank-a.rating.gradeRank || (b.rating.meanScore ?? 0)-(a.rating.meanScore ?? 0) || b.reviewCount-a.reviewCount || a.name.localeCompare(b.name,'zh-CN'));
 const updatedOrder = new Map([...sorted].sort((a,b)=>(b.lastPublishedAt ?? '').localeCompare(a.lastPublishedAt ?? ''))
   .map((company,i)=>[company.id,i]));
 const mostReviewed = sorted.reduce<(typeof sorted)[number] | undefined>((best,c) =>
   c.reviewCount > (best?.reviewCount ?? 0) ? c : best, undefined);
-const bestRated = sorted.filter(c=>c.rating.rated).sort((a,b)=>b.mean-a.mean || b.reviewCount-a.reviewCount)[0];
+const bestRated = sorted.filter(c=>c.rating.rated).sort((a,b)=>b.rating.meanScore!-a.rating.meanScore! || b.reviewCount-a.reviewCount)[0];
 const awards = [
   { title: '评价最多', winner: mostReviewed, rule: '按累计评价篇数', empty: '暂无公开评价',
     cover: mostReviewed?.card, metric: mostReviewed && mostReviewed.reviewCount+' 篇评价', detail: mostReviewed?.rating.grade },
   { title: '评价最好', winner: bestRated, rule: `至少 ${minimumRatingCount} 篇评价，按平均分`, empty: '暂无达标公司',
     cover: bestRated?.card,
-    metric: bestRated && scoreText(bestRated.avgScore)+' / 5', detail: bestRated && bestRated.reviewCount+' 篇评价' },
+    metric: bestRated && scoreText(bestRated.rating.meanScore)+' / 5', detail: bestRated && bestRated.reviewCount+' 篇评价' },
 ];
 ---
 <Layout title="公司目录" active="companies" dark>
   <header class="discovery-intro">
     <div><h1>公司目录</h1><p>{index.totals.companies} 家公司 <span>·</span> {index.totals.projects} 个游戏项目</p></div>
-    <div class="search-field studio-search"><i class="glass" aria-hidden="true"></i><input type="search" id="query" aria-label="搜索公司" placeholder="搜索公司名称或别名" autocomplete="off" /><button type="button" id="clear-query" aria-label="清空搜索" hidden>×</button></div>
+    <div class="search-field studio-search"><i class="glass" aria-hidden="true"></i><input type="search" id="query" aria-label="搜索公司或项目" placeholder="搜索公司、别名或项目名" autocomplete="off" /><button type="button" id="clear-query" aria-label="清空搜索" hidden>×</button></div>
   </header>
   <section class="studio-awards" data-awards aria-label="公司榜首" hidden={!sorted.length}>
     {awards.map(({title,winner,rule,empty,cover,metric,detail})=><article class="studio-award">
@@ -51,14 +50,13 @@ const awards = [
     </div>
     <div class="studio-grid" id="companies">
       {sorted.map(c=><a class="company-card studio-tile" href={href('company/' + c.slug + '/')}
-        data-name={[c.name,c.slug,...c.aliases].join(' ').normalize('NFKC').toLocaleLowerCase()} data-count={c.reviewCount} data-updated={updatedOrder.get(c.id)}>
+        data-name={[c.name,c.slug,...c.aliases,...c.titles.map(p=>p.search)].join(' ').normalize('NFKC').toLocaleLowerCase()} data-count={c.reviewCount} data-updated={updatedOrder.get(c.id)}>
         <div class="studio-tile-art"><img loading="lazy" decoding="async" src={c.card} alt=""/>
-          {c.picturedProject && <small class="studio-art-source">旗下项目 · {c.picturedProject.name}</small>}
           <span class="studio-tile-score"><ReviewRating rating={c.rating}/></span>
         </div>
         <div class="studio-tile-body">
           <div class="studio-tile-name"><Mark slug={c.slug} src={c.art?.logo} scale={c.art?.logoScale} lazy/><div><h3>{c.name}</h3></div></div>
-          <p class="studio-tile-numbers">{c.projectCount} 个项目 · {c.reviewCount} 篇评价 · 综合分 {scoreText(c.avgScore)}{c.avgScore!=null && ' / 5'}</p>
+          <p class="studio-tile-numbers">{c.projectCount} 个项目</p>
           <p class="studio-tile-updated">最近更新 {month(c.lastPublishedAt)}</p>
           <div class="studio-tile-foot"><div class="chips" aria-label="旗下项目">{c.titles.length ? c.titles.map(p=><span>{p.name}</span>) : <small>暂无收录项目</small>}</div><span aria-hidden="true">↗</span></div>
         </div>

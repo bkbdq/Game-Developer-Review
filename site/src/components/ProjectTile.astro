@@ -6,16 +6,15 @@ import type { Project } from '../lib/projects';
 interface Props { project: Project; inStudio?: boolean; recommended?: boolean }
 const {project:p, inStudio=false, recommended} = Astro.props;
 ---
-<article class="project-tile" data-project={p.search} data-pick={recommended ? 'true' : undefined} hidden={recommended===false}>
+<article class="project-tile" data-project={p.search} data-recent-reviews={inStudio ? undefined : JSON.stringify(p.reviews.map(r=>[r.publishedAt.slice(0,10),r.score]))} data-pick={recommended ? 'true' : undefined} hidden={recommended===false}>
   <span class="tile-frame"><ProjectCover project={p} src={recommended ? p.scene : p.cardArt}/>
-    {p.reviews[0] && <span class="tile-peek"><small>最近评价</small><span>{p.reviews[0].title || p.reviews[0].comment}</span><b>查看全部评价 →</b></span>}
+    {p.reviews[0] && <span class="tile-peek"><small>最近评价 · {p.reviews[0].score} 星</small><span>{p.reviews[0].title || p.reviews[0].comment}</span><b>查看全部评价 →</b></span>}
   </span>
   <div class="tile-body">
     {!inStudio && <div class="tile-context"><CompanyRatingLink project={p}/></div>}
     <div class="tile-title-row"><h3><a class="tile-project-link" href={p.path}>{p.name}</a></h3><ReviewRating rating={p}/></div>
-    {recommended && <dl class="board-stats">
-      <div><dt>近 30 天好评</dt><dd>{p.recentPositive}<small> 篇</small></dd></div>
-      {p.rated && p.ratio !== null && <div><dt>累计好评率</dt><dd>{Math.round(p.ratio * 100)}<small>%</small></dd></div>}
+    {!inStudio && <dl class="board-stats">
+      <div><dt>近 30 天好评</dt><dd><span data-recent-positive>{p.recentPositive}</span><small> 篇</small></dd></div>
     </dl>}
   </div>
 </article>

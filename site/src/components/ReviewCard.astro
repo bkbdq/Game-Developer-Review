@@ -13,3 +13,8 @@ const meta = [projectName, showTenure && label(taxonomy.tenures, r.profile?.tenu
   {r.comment.length>140 ? <details><summary><span class="excerpt">{r.comment.slice(0,120)}… <em>展开全文</em></span><em class="collapse">收起全文</em></summary><p>{r.comment}</p></details> : <p>{r.comment}</p>}
   {meta && <div class="review-meta">{meta}</div>}
 </article>
+
+<style>
+  .review summary { display:block; list-style:none; }
+  .review summary::-webkit-details-marker { display:none; }
+</style>

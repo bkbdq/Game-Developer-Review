@@ -164,3 +164,8 @@ footer {
 }
 
 [hidden] {display:none !important;}
+
+.company-entry { display:flex; gap:.45rem; }
+.company-entry input { flex:1; min-width:0; }
+.company-entry select { width:7.5em; }
+.company-entry select[hidden] { display:none; }

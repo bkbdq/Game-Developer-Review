@@ -4,8 +4,8 @@ import BrandMark from '../components/BrandMark.astro';
 import ProjectTile from '../components/ProjectTile.astro';
 import DiscoverySearch from '../components/DiscoverySearch.astro';
 import FeaturedProjects from '../components/FeaturedProjects.astro';
-import { projects, recentPicks, asOf } from '../lib/projects';
-import { isRecentPick, minimumPositiveRatio, minimumPickScore } from '../lib/project-stats';
+import { projects, recentPicks } from '../lib/projects';
+import { isRecentPick } from '../lib/project-stats';
 import { index, href } from '../lib/data';
 import { getBoardPageSizes } from '../lib/project-board';
 import { defaultDiscoveryMark, type DiscoveryMark } from '../lib/discovery-marks';
@@ -17,7 +17,7 @@ interface Props {
   previewMark?: DiscoveryMark;
 }
 const { previewLayout = 'left', previewMark = defaultDiscoveryMark } = Astro.props;
-const boardPages = getBoardPageSizes(recentPicks.length);
+const boardPages = getBoardPageSizes(Math.min(12,projects.length));
 ---
 <Layout title="项目发现" active="projects" dark>
   <div class="discover-home">
@@ -36,9 +36,9 @@ const boardPages = getBoardPageSizes(recentPicks.length);
     <slot name="mark-options" />
     <FeaturedProjects/>
     <section id="projects" class="project-library" aria-labelledby="library-title">
-      <div class="discovery-section-head"><h2 id="library-title" tabindex="-1"><span data-library-title>近期好评项目</span><small data-result-count>{recentPicks.length}</small></h2>
+      <div class="discovery-section-head"><h2 id="library-title" tabindex="-1"><span data-library-title>近期好评项目</span><small data-result-count>{Math.min(recentPicks.length,12)}</small></h2>
         <button type="button" class="back-to-picks" data-back-to-picks hidden>返回近期好评</button>
-        <details class="ranking-rule"><summary>入选规则 ⓘ</summary><p>截至 {asOf}，收录近 30 天收到四、五星评价、平均分达到 {minimumPickScore.toFixed(1)} / 5，且好评占好差评总数至少 {minimumPositiveRatio * 100}% 的项目，按近期好评篇数排列。满 5 篇后显示等级和好评率，三星中评单独计数。</p></details>
+        <details class="ranking-rule"><summary>入选规则 ⓘ</summary><p>按近 30 天全部评价计算，平均分高于 3.5 的项目入选。每次刷新随机展示最多 12 个。</p></details>
       </div>
       <div class="board-stage" id="project-board">
         <div class="project-grid">
@@ -51,6 +51,7 @@ const boardPages = getBoardPageSizes(recentPicks.length);
       </div>
       <div class="board-pages" data-board-dots role="group" aria-label="切换项目聚合版面" hidden>
         {boardPages.map((_,i)=><button type="button" data-board-dot aria-label={`第 ${i+1} 组近期好评项目`} aria-controls="project-board">{i+1}</button>)}
+        <a class="more-projects" href={href('companies/')}>更多项目 →</a>
       </div>
       <nav class="project-pagination" aria-label="项目列表分页" hidden>
         <button type="button" data-page-prev>上一页</button>

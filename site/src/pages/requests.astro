@@ -4,7 +4,7 @@ import MessageForm from '../components/MessageForm.astro';
 ---
 <InfoPage title="申请删除或更正">
   <MessageForm author />
-  <section>
+  <section class="request-lookup">
     <h2>查询处理状态</h2>
     <p>输入提交申请时使用的回执编号，可以查看已提交申请的处理结果。</p>
     <form id="status-form" class="status-form">
@@ -56,6 +56,7 @@ import MessageForm from '../components/MessageForm.astro';
   });
 </script>
 <style>
+  .request-lookup { border-top:1px solid #526675; margin-top:24px; padding-top:20px; }
   .status-form { display: grid; gap: 12px; margin: 18px 0; }
   .status-form label { display: grid; gap: 4px; }
   .status-form input {

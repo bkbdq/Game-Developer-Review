@@ -18,5 +18,5 @@ const banner = featured?.cover ?? defaultArtwork;
     </div></div>
     <div class="studio-metrics"><span><b>{titles.length}</b> 个项目</span><span><b>{company.reviewCount}</b> 篇评价</span></div>
   </div>
-  {featured && <a class="studio-art-link" href={featured.path}>旗下项目 · {featured.name} ↗</a>}
+  {featured && <a class="studio-art-link" title="从已有配图的旗下项目中，优先选近 30 天四、五星评价最多的项目；并列时依次比较累计四、五星数、评价数和最近评价日期。" href={featured.path}>旗下项目 · {featured.name} ↗</a>}
 </header>

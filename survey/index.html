@@ -9,7 +9,7 @@
 </head>
 <body>
   <header class="site-header">
-    <strong>goodcorp</strong>
+    <strong>GoodCorp</strong>
     <span>匿名评价</span>
   </header>
 
@@ -25,14 +25,15 @@
     <form id="submit-form" action="/api/submit" method="post" data-fallback-email="">
       <div class="field">
         <label for="company">公司名 <em>必填</em></label>
-        <input id="company" name="company" type="text" maxlength="50" list="company-options" autocomplete="organization" required>
+        <div class="company-entry"><input id="company" name="company" type="text" maxlength="50" list="company-options" autocomplete="organization" required>
+        <select id="company-picker" aria-label="从已收录公司中选择" hidden><option value="">选择公司</option></select></div>
         <datalist id="company-options"></datalist>
         <input id="companyId" name="companyId" type="hidden">
         <small>可直接输入；也可以从列表选择。找不到就照实填，审核时归类。</small>
       </div>
 
       <div class="field">
-        <label for="project">项目名</label>
+        <label for="project">项目名（选填）</label>
         <input id="project" name="project" type="text" maxlength="50" autocomplete="off" disabled>
         <noscript><small>当前按匿名项目提交。启用脚本后可填写项目名。</small></noscript>
         <div id="anonymous-project-option" hidden><label class="consent"><input type="checkbox" name="anonymousProject">不公开项目名</label></div>
@@ -64,12 +65,12 @@
 
       <div class="field">
         <label for="comment">评价正文 <em>必填</em></label>
-        <textarea id="comment" name="comment" rows="6" required placeholder="请避开真实姓名、联系方式和未公开的内部代号。"></textarea>
+        <textarea id="comment" name="comment" rows="6" required placeholder="请避开真实姓名、隐私信息和未公开的商业机密。"></textarea>
       </div>
 
       <label class="consent">
         <input type="checkbox" name="consent" required>
-        我确认内容为个人真实经历与感受，不含真实姓名、联系方式、身份证号或未公开的商业秘密。
+        我确认内容为个人真实经历与感受，不含真实姓名、隐私信息和未公开的商业机密。
       </label>
 
       <div class="hp" aria-hidden="true">
@@ -118,7 +119,7 @@
   </main>
 
   <footer>
-    <a data-site-path="privacy/" href="https://goodcorp.games/privacy/">隐私与匿名说明</a>
+    <a data-site-path="privacy/" href="https://goodcorp.games/privacy/">匿名说明</a>
   </footer>
 
   <script type="module" src="/app.js"></script>

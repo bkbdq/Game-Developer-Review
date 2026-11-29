@@ -1,56 +1,52 @@
 export interface RatedEntry { score: number; publishedAt: string }
-const day = 86_400_000;
-
-export const minimumPositiveRatio = .7;
-export const minimumPickScore = 4;
 export const minimumRatingCount = 5;
+export const gradeScale = ['差评如潮','特别差评','差评','多半差评','褒贬不一','多半好评','好评','特别好评','好评如潮'] as const;
 
-const gradeScale = ['特别差评', '差评', '多半差评', '褒贬不一', '多半好评', '好评', '特别好评', '好评如潮'] as const;
-
-function gradeFor(ratio: number | null, count: number): typeof gradeScale[number] {
-  if (ratio === null) return '褒贬不一';
-  if (ratio >= .95 && count >= 50) return '好评如潮';
-  if (ratio >= .8) return count >= 20 ? '特别好评' : '好评';
-  if (ratio >= minimumPositiveRatio) return '多半好评';
-  if (ratio >= .4) return '褒贬不一';
-  if (ratio >= .2) return '多半差评';
-  return count >= 20 ? '特别差评' : '差评';
+export const today = () => new Intl.DateTimeFormat('sv-SE', {timeZone:'Asia/Shanghai'}).format(new Date());
+export function recentCutoff(asOf: string) {
+  return new Date(Date.parse(asOf + 'T00:00:00Z') - 29 * 86400000).toISOString().slice(0,10);
 }
 
-export function reviewRating(positive: number, count: number, neutral: number) {
-  const negative = count - positive - neutral;
-  const rated = count >= minimumRatingCount;
-  const ratio = rated && positive + negative > 0 ? positive / (positive + negative) : null;
-  const grade = gradeFor(ratio, count);
-  const gradeRank = rated ? gradeScale.indexOf(grade) : -1;
-  const tone = !rated ? 'insufficient' : grade === '褒贬不一' ? 'neutral' : positive > negative ? 'positive' : 'negative';
-  const label = rated ? grade : count ? '评分过少' : '暂无评价';
-  return { count, positive, neutral, negative, ratio, grade: label, gradeRank, rated, tone };
+export function recentScores(reviews: RatedEntry[], asOf: string) {
+  const start = recentCutoff(asOf);
+  let sum = 0, count = 0, recentPositive = 0;
+  for (const r of reviews) {
+    const date = r.publishedAt.slice(0,10);
+    if (date < start || date > asOf) continue;
+    sum += r.score;
+    count++;
+    if (r.score >= 4) recentPositive++;
+  }
+  return { recentPositive, recentMean: count ? sum / count : 0 };
 }
 
-export type Rating = ReturnType<typeof reviewRating>;
-
-export function isRecentPick(project: { positive: number; negative: number; meanScore: number | null; recentPositive: number }) {
-  return project.meanScore !== null && project.meanScore >= minimumPickScore &&
-    project.recentPositive > 0 && project.positive >= (project.positive + project.negative) * minimumPositiveRatio;
+export function isRecentPick(project: { recentMean: number }) {
+  return project.recentMean > 3.5;
 }
 
 export function projectStats(reviews: RatedEntry[], asOf: string) {
-  const end = Date.parse(asOf + 'T00:00:00Z');
-  const start = end - 29 * day;
-  let positive = 0, neutral = 0, recentPositive = 0, latest = '', scoreSum = 0;
-  for (const review of reviews) {
-    scoreSum += review.score;
-    if (review.publishedAt > latest) latest = review.publishedAt;
-    if (review.score === 3) neutral++;
-    if (review.score < 4) continue;
-    positive++;
-    const date = Date.parse(review.publishedAt.slice(0,10) + 'T00:00:00Z');
-    if (date >= start && date <= end) recentPositive++;
+  const count = reviews.length;
+  const distribution = [0,0,0,0,0];
+  let sum = 0, latest = '';
+  for (const r of reviews) {
+    distribution[r.score - 1]++;
+    sum += r.score;
+    if (r.publishedAt > latest) latest = r.publishedAt;
   }
-  const meanScore = reviews.length ? scoreSum / reviews.length : null;
-  return { ...reviewRating(positive, reviews.length, neutral), recentPositive, latest, meanScore };
+  const rated = count >= minimumRatingCount;
+  const meanScore = rated ? Math.round(10 * sum / count) / 10 : null;
+  let gradeRank = -1;
+  if (meanScore !== null) {
+    gradeRank = 1 + [2,2.5,3,3.5,4,4.5].filter(bound => meanScore >= bound).length;
+    if (count >= 50 && gradeRank === 1) gradeRank = 0;
+    if (count >= 50 && gradeRank === 7) gradeRank = 8;
+  }
+  const grade = rated ? gradeScale[gradeRank] : count ? '评分过少' : '暂无评价';
+  const tone = !rated ? 'insufficient' : gradeRank < 4 ? 'negative' : gradeRank === 4 ? 'neutral' : 'positive';
+  return { count, distribution, meanScore, rated, gradeRank, grade, tone, latest,
+    positive: distribution[3] + distribution[4], ...recentScores(reviews, asOf) };
 }
+export type Rating = ReturnType<typeof projectStats>;
 
 type Ranked = ReturnType<typeof projectStats> & { name: string; path: string };
 export function compareProjects(a: Ranked, b: Ranked) {

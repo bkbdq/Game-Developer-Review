@@ -21,6 +21,7 @@ document.querySelectorAll('[data-site-path]').forEach(link => {
   link.href = new URL(link.dataset.sitePath, siteBase).href;
 });
 const draftNote = document.querySelector('#draft-note');
+const companyPicker = document.querySelector('#company-picker');
 const companyList = document.querySelector('#company-options');
 // 兜底收件邮箱留空时不显示「邮件提交」
 const fallbackEmail = (form.dataset.fallbackEmail || '').trim();
@@ -164,16 +165,23 @@ function renderCatalog(companies) {
       });
       if (company.slug) companyIndex.set(String(company.slug).toLowerCase(), company.id);
     });
+  companyPicker.replaceChildren(new Option('选择公司', ''), ...options.map(o=>o.cloneNode(true)));
+  companyPicker.hidden = options.length === 0;
   companyList.replaceChildren(...options);
   syncCompanyId();
 }
 
+companyPicker.addEventListener('change', () => {
+  if (!companyPicker.value) return;
+  const input = form.elements.namedItem('company');
+  input.value = companyPicker.value;
+  companyPicker.value = '';
+  input.dispatchEvent(new Event('input', {bubbles:true}));
+});
+
 async function loadCompanyCatalog() {
   const cached = readCachedCatalog();
-  if (cached) {
-    renderCatalog(cached);
-    return;
-  }
+  if (cached?.length) renderCatalog(cached);
   const abort = new AbortController();
   const timer = setTimeout(() => abort.abort(), 3000);
   try {

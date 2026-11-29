@@ -12,15 +12,21 @@ const endpoint = configured || (import.meta.env.PROD ? (author ? '/api/requests'
   <fieldset disabled>
   {author && <><label>回执编号<input name="receipt" required autocomplete="off" /></label>
   <label>申请类型<select name="type"><option value="correction">更正评价</option><option value="deletion">删除评价</option></select></label></>}
-  <label>{author ? '申请原因' : '问题说明'}<textarea name="message" rows="5" required></textarea></label>
+  <label><span data-message-label>{author ? '更正评价内容' : '问题说明'}</span><textarea name="message" rows="5" required></textarea></label>
   {!author && <label>联系方式（选填）<input name="contact" autocomplete="off" /></label>}
   <button type="submit">{endpoint ? (author ? '提交申请' : '发送消息') : (author ? '复制申请内容' : '复制问题说明')}</button>
   </fieldset>
   <p class="feedback" role="status"></p>
 </form>
-<p class="related">{author ? <a href={href('contact/')}>公司或其他读者请联系我们</a> : <a href={href('requests/')}>我是评价作者，需要更正或删除评价</a>}</p>
+<p class="related">{author ? <a href={href('contact/')}>其他问题请联系我们</a> : <a href={href('requests/')}>我是评价作者，需要更正或删除评价</a>}</p>
 <script>
   for (const form of document.querySelectorAll<HTMLFormElement>('.message-form[data-endpoint]')) {
+    const type = form.querySelector<HTMLSelectElement>('select[name=type]');
+    if (type) {
+      const updateLabel = () => { form.querySelector('[data-message-label]')!.textContent = type.value === 'deletion' ? '删除原因' : '更正评价内容'; };
+      type.addEventListener('change',updateLabel);
+      updateLabel();
+    }
     form.addEventListener('submit', async event => {
       event.preventDefault();
       const submit = form.querySelector('button')!;

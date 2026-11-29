@@ -12,7 +12,7 @@ const tenure = showTenure && label(taxonomy.tenures, r.profile?.tenure);
   {r.title && <h3>{r.title}</h3>}
   {r.comment.length>140 ? <details><summary><span class="excerpt">{r.comment.slice(0,120)}… <em>展开全文</em></span><em class="collapse">收起全文</em></summary><p>{r.comment}</p></details> : <p>{r.comment}</p>}
   {(projectName || tenure) && <div class="review-meta">
-    {projectName && <span class="review-project">{projectName}</span>}
+    {projectName && <span class="review-project"><span class="project-label">项目</span> <span>{projectName}</span></span>}
     {tenure && <span>{tenure}</span>}
   </div>}
 </article>
@@ -22,14 +22,22 @@ const tenure = showTenure && label(taxonomy.tenures, r.profile?.tenure);
   .review summary::-webkit-details-marker { display:none; }
   .review-meta { display:flex; flex-wrap:wrap; align-items:center; gap:6px 10px; }
   .review-project {
+    display:inline-flex;
+    align-items:baseline;
+    gap:5px;
     max-width:100%;
-    padding:1px 5px;
-    border-radius:3px;
-    background:#283c48;
     color:#b2c5ce;
     font-size:13px;
     font-weight:500;
     line-height:1.4;
     overflow-wrap:anywhere;
+  }
+  .project-label {
+    flex:none;
+    padding:1px 5px;
+    border-radius:3px;
+    background:#283c48;
+    font-size:12px;
+    font-weight:400;
   }
 </style>

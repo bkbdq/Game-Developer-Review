@@ -50,6 +50,7 @@ const boardPages = getBoardPageSizes(Math.min(12,projects.length));
         </div>
       </div>
       <div class="board-pages" data-board-dots role="group" aria-label="切换项目聚合版面" hidden>
+        <button type="button" data-board-rotate aria-label="暂停近期好评项目轮播" hidden>Ⅱ</button>
         {boardPages.map((_,i)=><button type="button" data-board-dot aria-label={`第 ${i+1} 组近期好评项目`} aria-controls="project-board">{i+1}</button>)}
         <a class="more-projects" href={href('companies/')}>更多项目 →</a>
       </div>

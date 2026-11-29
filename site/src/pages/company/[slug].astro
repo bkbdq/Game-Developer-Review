@@ -39,10 +39,10 @@ const titles = projectsByStudio.get(company.slug) ?? [];
       {rating.rated && <div class="filters"><label>项目<select id="project"><option value="">全部项目</option><option value="anonymous">匿名项目</option>{projects.map(p=><option value={p.id}>{p.name}</option>)}</select></label></div>}
       <div class="reviews">
         {ordered.map(r=>{
-          const projectId = rating.rated && r.projectId && projectNames.has(r.projectId) ? r.projectId : undefined;
+          const projectId = r.projectId && projectNames.has(r.projectId) ? r.projectId : 'anonymous';
           return <ReviewCard review={r} showTenure={rating.rated}
-            projectName={rating.rated ? (projectId ? projectNames.get(projectId) : '匿名项目') : undefined}
-            projectFilter={rating.rated ? (projectId ?? 'anonymous') : undefined}/>;
+            projectName={projectNames.get(projectId) ?? '匿名项目'}
+            projectFilter={rating.rated ? projectId : undefined}/>;
         })}
       </div>
       <div class="project-empty" id="no-reviews" hidden={reviews.length>0}>

@@ -5,6 +5,7 @@ on:
     branches: [main]
     paths:
       - 'survey/**'
+      - 'tools/deploy-pages.mjs'
       - 'functions/**'
       - '.github/workflows/survey-deploy.yml'
   workflow_dispatch:

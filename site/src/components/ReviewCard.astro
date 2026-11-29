@@ -1,5 +1,5 @@
 ---
-import { taxonomy, label, month, type Review } from '../lib/data';
+import { href, taxonomy, label, month, type Review } from '../lib/data';
 interface Props { review: Review; projectName?: string; projectFilter?: string; showTenure?: boolean }
 const {review:r,projectName,projectFilter,showTenure=false}=Astro.props;
 const tenure = showTenure && label(taxonomy.tenures, r.profile?.tenure);
@@ -12,7 +12,10 @@ const tenure = showTenure && label(taxonomy.tenures, r.profile?.tenure);
   {r.title && <h3>{r.title}</h3>}
   {r.comment.length>140 ? <details><summary><span class="excerpt">{r.comment.slice(0,120)}… <em>展开全文</em></span><em class="collapse">收起全文</em></summary><p>{r.comment}</p></details> : <p>{r.comment}</p>}
   {(projectName || tenure) && <div class="review-meta">
-    {projectName && <span class="review-project"><span class="project-label">项目</span> <span>{projectName}</span></span>}
+    {projectName && <span class="review-project">
+      <img class="project-icon" src={href('images/gc/project-gamepad.png')} width="34" height="18" alt="项目" title="项目" />
+      <span>{projectName}</span>
+    </span>}
     {tenure && <span>{tenure}</span>}
   </div>}
 </article>
@@ -23,7 +26,7 @@ const tenure = showTenure && label(taxonomy.tenures, r.profile?.tenure);
   .review-meta { display:flex; flex-wrap:wrap; align-items:center; gap:6px 10px; }
   .review-project {
     display:inline-flex;
-    align-items:baseline;
+    align-items:center;
     gap:5px;
     max-width:100%;
     color:#b2c5ce;
@@ -32,12 +35,10 @@ const tenure = showTenure && label(taxonomy.tenures, r.profile?.tenure);
     line-height:1.4;
     overflow-wrap:anywhere;
   }
-  .project-label {
+  .project-icon {
     flex:none;
-    padding:1px 5px;
-    border-radius:3px;
-    background:#283c48;
-    font-size:12px;
-    font-weight:400;
+    width:24px;
+    height:auto;
+    image-rendering:pixelated;
   }
 </style>

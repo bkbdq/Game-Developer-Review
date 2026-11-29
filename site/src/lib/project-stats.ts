@@ -43,10 +43,20 @@ export function projectStats(reviews: RatedEntry[], asOf: string) {
   }
   const grade = rated ? gradeScale[gradeRank] : count ? '评分过少' : '暂无评价';
   const tone = !rated ? 'insufficient' : gradeRank < 4 ? 'negative' : gradeRank === 4 ? 'neutral' : 'positive';
-  return { count, distribution, meanScore, rated, gradeRank, grade, tone, latest,
+  return { count, distribution, meanScore, rawMean: count ? sum / count : null, rated, gradeRank, grade, tone, latest,
     positive: distribution[3] + distribution[4], ...recentScores(reviews, asOf) };
 }
 export type Rating = ReturnType<typeof projectStats>;
+
+type BannerProject = { name: string; cover: string; hasArtwork: boolean; rawMean: number | null };
+
+export function studioBannerCovers(projects: BannerProject[]): string[] {
+  const ranked = projects
+    .filter((p): p is BannerProject & { rawMean: number } => p.hasArtwork && p.rawMean !== null)
+    .sort((a, b) => b.rawMean - a.rawMean || a.name.localeCompare(b.name, 'zh-CN'));
+  const aboveFour = ranked.filter(p => p.rawMean > 4);
+  return (aboveFour.length ? aboveFour : ranked.slice(0, 1)).map(p => p.cover);
+}
 
 type Ranked = ReturnType<typeof projectStats> & { name: string; path: string };
 export function compareProjects(a: Ranked, b: Ranked) {

@@ -35,8 +35,6 @@
 .award-winner:hover strong { text-decoration:underline; }
 .award-content p { margin-top:10px; color:#c2d6df; font-size:13px; }
 .award-content p b { color:#f1f7fa; font-size:16px; }
-.studio-art-link { position:absolute; right:14px; bottom:12px; background:#101d29c9; border:1px solid #aec5cb4a; border-radius:3px; padding:4px 9px; color:#e9f5fa; font-size:12px; }
-.studio-art-link:hover { background:#234854; }
 .studio-rating-band {
   display:flex; align-items:flex-start; justify-content:space-between; gap:12px 28px;
   background:#1c303e; border:1px solid #405969; border-top:0; border-radius:0 0 5px 5px; padding:17px 24px;
@@ -111,7 +109,6 @@
   .studio-name p { font-size:12px; }
   .studio-metrics { margin-top:13px; font-size:12px; }
   .studio-metrics span+span { margin-left:8px; padding-left:8px; }
-  .studio-art-link { top:9px; bottom:auto; right:9px; }
   .studio-nav { gap:16px; margin-bottom:18px; }
   .studio-nav a { font-size:13px; }
   .studio-layout.with-stats { display:block; }

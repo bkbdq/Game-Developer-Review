@@ -351,6 +351,8 @@ fieldset {
 legend { padding: 0 .35rem; color: var(--muted); font-size: .85rem; }
 
 .checks { display: flex; flex-wrap: wrap; gap: .6rem 1rem; }
+.checks-toolbar { margin: 0 0 .55rem; }
+.checks-toolbar button { padding: 4px 10px; font-size: .8rem; font-weight: 400; }
 .checks label { display: flex; gap: .35rem; align-items: center; font-weight: 400; }
 .checks input { width: auto; }
 

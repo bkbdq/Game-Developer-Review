@@ -103,6 +103,7 @@ const similarBox = $('#similar-box');
 const tagList = $('#tag-list');
 const tenureSelect = $('#profile-tenure');
 const checklist = $('#checklist');
+const checkAllButton = $('#check-all-button');
 const approveButton = $('#approve-button');
 const stageButton = $('#stage-button');
 const rejectButton = $('#reject-button');
@@ -1518,6 +1519,10 @@ rejectReason.addEventListener('change', () => { rejectNoteRow.hidden = rejectRea
 checklist.addEventListener('change', () => {
   state.checked = new Set([...checklist.querySelectorAll('input.check-item:checked')].map(input => input.value));
   refreshGate();
+});
+checkAllButton.addEventListener('click', () => {
+  checklist.querySelectorAll('input.check-item').forEach(input => { input.checked = true; });
+  checklist.dispatchEvent(new Event('change'));
 });
 commentInput.addEventListener('input', () => {
   refreshSensitive();

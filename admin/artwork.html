@@ -33,7 +33,7 @@
     <div id="candidates" role="group" aria-label="图片候选"></div>
     <div class="preview-head"><h3>展示位预览</h3><div class="image-inputs"><small>可在此页按 Ctrl+V 粘贴图片</small><label class="file">从本机选图<input id="file" type="file" accept="image/jpeg,image/png,image/webp"></label></div></div>
     <div id="previews"></div><div id="source"></div>
-    <div id="edit" hidden><div class="controls"><label>适配方式<select id="mode"><option value="cover">铺满裁切</option><option value="contain">完整保留</option></select></label>
+    <div id="edit" hidden><div class="controls"><label><span id="mode-label">适配方式</span><select id="mode"><option value="cover">铺满裁切</option><option value="contain">完整保留</option></select></label>
       <label>水平焦点<input id="x" type="range" min="0" max="100" value="50"></label><label>垂直焦点<input id="y" type="range" min="0" max="100" value="50"></label></div></div>
     <footer><p id="message" role="status">选择候选图后可预览各展示位。</p><div class="editor-actions"><button id="discard" hidden>恢复当前配图</button><button id="stage" type="button" hidden>暂存到列表</button><button class="primary" id="save" disabled>提交配图</button></div></footer>
     <button id="legacy" hidden>使用旧版本机草稿</button>

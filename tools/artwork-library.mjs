@@ -59,6 +59,8 @@ export function createArtworkLibrary(root, { deepSeekKey = process.env.DEEPSEEK_
     const image = options.image || '';
     if (image && (!image.startsWith('https://') || image.length > 2048)) throw error('图片地址无效');
     const settings = { mode, x, y, title, page, provider, image };
+    // Include the framing in the version so a new rendition cannot overwrite an immutable legacy crop.
+    if (target !== 'studio') settings.fullFrame = true;
     const hash = createHash('sha256').update(data).update(JSON.stringify(settings));
     // Square logos must not collide with an immutable legacy landscape card of the same original.
     if (target === 'studio') hash.update('company-logo-256');
@@ -66,9 +68,11 @@ export function createArtworkLibrary(root, { deepSeekKey = process.env.DEEPSEEK_
     const saved = { version, ...settings };
     const formats = sizes[target === 'studio' ? 'company' : 'project'];
     const files = {};
-    for (const { key, width, height } of formats) {
+    for (const { key, width, height, fit = mode } of formats) {
       let pipeline = sharp(data);
-      if (mode === 'contain') {
+      if (fit === 'fill') {
+        pipeline = pipeline.resize(width, height, { fit });
+      } else if (fit === 'contain') {
         pipeline = pipeline.resize(width, height, { fit: 'contain', background: '#e9eff1' });
       } else {
         const scale = Math.min(info.width / width, info.height / height);

@@ -1,6 +1,5 @@
 ---
 import { projects } from '../lib/projects';
-import { href } from '../lib/data';
 import ProjectCover from './ProjectCover.astro';
 import CompanyRatingLink from './CompanyRatingLink.astro';
 const slides = projects.filter(p=>p.featuredReview);
@@ -20,7 +19,7 @@ const title = '近期精选好评';
     <div class="feature-track" style={`--offset:${-start}`}>
     {track.map((p,i)=><article class="feature-slide" data-date={p.featuredReview?.publishedAt.slice(0,10)} data-slide={i>=start && i<start+slides.length ? '' : undefined}
       inert={i!==start} aria-current={i===start ? 'true' : undefined}>
-      <a class="hero-cover" href={p.path} aria-label={'查看'+p.name+'的全部评价'}><ProjectCover project={p} eager={i===start}/></a>
+      <a class="hero-cover" href={p.path} aria-label={'查看'+p.name+'的全部评价'}><ProjectCover project={p} frame="cover" eager={i===start}/></a>
       <div class="feature-info">
         <CompanyRatingLink project={p}/>
         <h3><a href={p.path}>{p.name}</a></h3>
@@ -29,7 +28,7 @@ const title = '近期精选好评';
         </div>
         <div class="feature-bottom"><a class="review-cta" href={p.path}>查看全部评价 <b>→</b></a></div>
       </div>
-      {loops && <img class="feature-preview-art" src={p.cover ?? href('images/studio.webp')} style={{objectPosition:p.artPosition}} alt="" loading="lazy" decoding="async"/>}
+      {loops && <img class="feature-preview-art" src={p.frames.cover} style={{objectPosition:p.artPosition}} alt="" loading="lazy" decoding="async"/>}
     </article>)}
     </div>
     {loops && <>

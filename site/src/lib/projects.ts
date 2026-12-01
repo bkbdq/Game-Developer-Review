@@ -23,7 +23,7 @@ export const projects = studios.flatMap(({company:c, data, rating}) => {
     return {
       id: project.id, name: project.name,
       company: c.name, companyRating:rating, slug:c.slug, aliases, reviews, featuredReview, cover, thumb, scene,
-      hasArtwork: Boolean(configured), detailArt: configured?.detail ?? defaultArtwork, cardArt: thumb,
+      hasArtwork: Boolean(configured), frames: configured?.frames ?? { cover, detail: cover }, cardArt: thumb,
       artPosition: configured?.position,
       path:href(`project/${encodeURIComponent(c.slug)}/${encodeURIComponent(project.id)}/`),
       nameSearch, search:[c.name,c.slug,...aliases,nameSearch].join(' ').normalize('NFKC').toLocaleLowerCase(),

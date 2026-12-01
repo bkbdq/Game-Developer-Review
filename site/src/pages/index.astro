@@ -4,6 +4,7 @@ import BrandMark from '../components/BrandMark.astro';
 import ProjectTile from '../components/ProjectTile.astro';
 import DiscoverySearch from '../components/DiscoverySearch.astro';
 import FeaturedProjects from '../components/FeaturedProjects.astro';
+import SiteTagline from '../components/SiteTagline.astro';
 import { projects, recentPicks } from '../lib/projects';
 import { isRecentPick } from '../lib/project-stats';
 import { index, href } from '../lib/data';
@@ -23,7 +24,7 @@ const boardPages = getBoardPageSizes(Math.min(12,projects.length));
   <div class="discover-home">
     <header class="discovery-header" data-layout={previewLayout}>
       <h1>项目发现</h1>
-      <p class="header-purpose">匿名评价游戏公司，帮后来者少踩坑，<span>也帮好团队被看见。</span></p>
+      <p class="header-purpose"><SiteTagline /></p>
       <p class="header-counts"><b>{index.totals.companies}</b> 家公司 <span>·</span> <b>{projects.length}</b> 个游戏项目</p>
       <div class="header-motto">
         <p lang="en">I am a game developer. <span>But in my heart, <em>I am a gamer.</em></span></p>

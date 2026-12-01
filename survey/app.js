@@ -21,7 +21,7 @@ document.querySelectorAll('[data-site-path]').forEach(link => {
   link.href = new URL(link.dataset.sitePath, siteBase).href;
 });
 const draftNote = document.querySelector('#draft-note');
-const companyPicker = document.querySelector('#company-picker');
+const companyInput = document.querySelector('#company');
 const companyList = document.querySelector('#company-options');
 // 兜底收件邮箱留空时不显示「邮件提交」
 const fallbackEmail = (form.dataset.fallbackEmail || '').trim();
@@ -47,6 +47,7 @@ let slowTimer = null;
 let startedAt = Date.now();
 let saveTimer = null;
 let companyIndex = new Map();
+let companyNames = [];
 const companySlugs = new Map();
 
 function setStatus(message, isError = false) {
@@ -141,11 +142,67 @@ function saveCatalog(companies) {
 }
 
 function syncCompanyId() {
-  const input = form.elements.namedItem('company');
-  const hidden = form.elements.namedItem('companyId');
-  if (!input || !hidden) return;
-  hidden.value = companyIndex.get(input.value.trim().toLowerCase()) || '';
+  form.elements.namedItem('companyId').value = companyIndex.get(companyInput.value.trim().toLowerCase()) || '';
 }
+
+function displayCompanySuggestions(names) {
+  const options = names.map((name, i) => {
+    const option = document.createElement('li');
+    option.id = 'company-option-' + i;
+    option.setAttribute('role', 'option');
+    option.setAttribute('aria-selected', 'false');
+    option.textContent = name;
+    return option;
+  });
+  companyList.replaceChildren(...options);
+  companyList.hidden = options.length === 0;
+  companyInput.setAttribute('aria-expanded', String(!companyList.hidden));
+  companyInput.removeAttribute('aria-activedescendant');
+}
+
+function suggestCompanies() {
+  const query = companyInput.value.trim().toLowerCase();
+  displayCompanySuggestions(query ? companyNames.filter(name => name.toLowerCase().includes(query)).slice(0, 6) : []);
+}
+
+function chooseCompany(option) {
+  companyInput.value = option.textContent;
+  companyInput.dispatchEvent(new Event('input', { bubbles: true }));
+  displayCompanySuggestions([]);
+}
+
+companyInput.addEventListener('focus', suggestCompanies);
+companyInput.addEventListener('input', suggestCompanies);
+companyInput.addEventListener('blur', () => displayCompanySuggestions([]));
+companyList.addEventListener('pointerdown', event => {
+  if (event.button === 0) event.preventDefault(); // Keep focus on the input until the option is chosen.
+});
+companyList.addEventListener('click', event => {
+  const option = event.target.closest('[role="option"]');
+  if (option) chooseCompany(option);
+});
+companyInput.addEventListener('keydown', event => {
+  if (event.isComposing || event.keyCode === 229) return;
+  const previous = companyList.querySelector('[aria-selected="true"]');
+  if (event.key === 'Escape' && !companyList.hidden) {
+    event.preventDefault();
+    displayCompanySuggestions([]);
+  } else if (event.key === 'Enter' && previous) {
+    event.preventDefault();
+    chooseCompany(previous);
+  } else if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
+    if (companyList.hidden) suggestCompanies();
+    if (companyList.hidden) return;
+    event.preventDefault();
+    const next = event.key === 'ArrowDown'
+      ? previous?.nextElementSibling ?? companyList.firstElementChild
+      : previous?.previousElementSibling ?? companyList.lastElementChild;
+    previous?.setAttribute('aria-selected', 'false');
+    next.setAttribute('aria-selected', 'true');
+    companyInput.setAttribute('aria-activedescendant', next.id);
+    next.scrollIntoView({ block: 'nearest' });
+  }
+});
 
 function renderCatalog(companies) {
   const seen = new Set();
@@ -160,24 +217,15 @@ function renderCatalog(companies) {
         const text = String(label || '').trim();
         if (!text || seen.has(text.toLowerCase())) return;
         seen.add(text.toLowerCase());
-        if (label === company.name) options.push(new Option(text, text));
+        if (label === company.name) options.push(text);
         companyIndex.set(text.toLowerCase(), company.id);
       });
       if (company.slug) companyIndex.set(String(company.slug).toLowerCase(), company.id);
     });
-  companyPicker.replaceChildren(new Option('选择公司', ''), ...options.map(o=>o.cloneNode(true)));
-  companyPicker.hidden = options.length === 0;
-  companyList.replaceChildren(...options);
+  companyNames = options;
   syncCompanyId();
+  if (document.activeElement === companyInput) suggestCompanies();
 }
-
-companyPicker.addEventListener('change', () => {
-  if (!companyPicker.value) return;
-  const input = form.elements.namedItem('company');
-  input.value = companyPicker.value;
-  companyPicker.value = '';
-  input.dispatchEvent(new Event('input', {bubbles:true}));
-});
 
 async function loadCompanyCatalog() {
   const cached = readCachedCatalog();

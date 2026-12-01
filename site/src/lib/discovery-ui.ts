@@ -1,14 +1,6 @@
 import { getBoardPageSizes } from './project-board';
-
 import { today, recentCutoff, recentScores, isRecentPick } from './project-stats';
-
-function shuffle<T>(values: T[]) {
-  for (let i = values.length - 1; i > 0; i--) {
-    const j = Math.floor(Math.random() * (i + 1));
-    [values[i], values[j]] = [values[j], values[i]];
-  }
-  return values;
-}
+import { shuffle } from './shuffle';
 
 function setupFeatured(feature: HTMLElement) {
   const stage = feature.querySelector<HTMLElement>('.feature-stage')!;
@@ -17,7 +9,7 @@ function setupFeatured(feature: HTMLElement) {
   const originals = Array.from(track.querySelectorAll<HTMLElement>('[data-slide]'));
   const originalDots = Array.from(feature.querySelectorAll<HTMLButtonElement>('[data-dot]'));
   const dotFor = new Map(originals.map((slide,i)=>[slide,originalDots[i]]));
-  const slides = shuffle(originals.filter(slide=>slide.dataset.date! >= cutoff)).slice(0,10);
+  const slides = shuffle(originals.filter(slide=>slide.dataset.date! >= cutoff)).slice(0,Number(feature.dataset.maxSlides));
   const dots = slides.map(slide=>dotFor.get(slide)).filter((dot): dot is HTMLButtonElement=>Boolean(dot));
   const loops = slides.length > 1;
   const clone = (slide: HTMLElement) => {
@@ -37,7 +29,10 @@ function setupFeatured(feature: HTMLElement) {
     if (i === 0) slide.setAttribute('aria-current','true'); else slide.removeAttribute('aria-current');
   });
   feature.querySelector('.feature-dots')?.replaceChildren(...dots);
-  dots.forEach((dot,i)=>{if(i===0) dot.setAttribute('aria-current','true'); else dot.removeAttribute('aria-current');});
+  dots.forEach((dot,i)=>{
+    dot.hidden = false;
+    if (i===0) dot.setAttribute('aria-current','true'); else dot.removeAttribute('aria-current');
+  });
   if (!loops) {
     feature.querySelectorAll('.feature-nav,.feature-side,.feature-dots').forEach(el=>el.remove());
     if (!slides.length) feature.remove();

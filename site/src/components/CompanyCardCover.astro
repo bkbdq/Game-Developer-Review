@@ -1,0 +1,42 @@
+---
+import { defaultArtwork } from '../lib/artwork';
+
+interface Props { covers: string[]; eager?: boolean }
+const { covers, eager = false } = Astro.props;
+---
+<img src={covers[0] ?? defaultArtwork} alt="" loading={eager ? 'eager' : 'lazy'} decoding="async"
+  data-company-covers={covers.length > 1 ? JSON.stringify(covers) : undefined} />
+
+<script>
+  import { shuffle } from '../lib/shuffle';
+
+  const albums = Array.from(document.querySelectorAll<HTMLImageElement>('img[data-company-covers]'), image => {
+    const covers = shuffle(JSON.parse(image.dataset.companyCovers!) as string[]);
+    image.src = covers[0];
+    return { image, covers, current: 0 };
+  });
+
+  if (albums.length) {
+    const motion = matchMedia('(prefers-reduced-motion: reduce)');
+    let timer: number | undefined;
+
+    function advance() {
+      for (const album of albums) {
+        const { image, covers } = album;
+        const bounds = image.getBoundingClientRect();
+        if (!bounds.height || bounds.bottom <= 0 || bounds.top >= window.innerHeight) continue;
+        if (image.closest('.studio-tile, .studio-award')?.matches(':hover, :focus-within')) continue;
+        album.current = (album.current + 1) % covers.length;
+        image.src = covers[album.current];
+      }
+    }
+
+    function updateTimer() {
+      window.clearInterval(timer);
+      if (!document.hidden && !motion.matches) timer = window.setInterval(advance, 8000);
+    }
+    document.addEventListener('visibilitychange', updateTimer);
+    motion.addEventListener('change', updateTimer);
+    updateTimer();
+  }
+</script>

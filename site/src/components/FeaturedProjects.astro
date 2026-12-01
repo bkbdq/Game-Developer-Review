@@ -4,13 +4,14 @@ import { href } from '../lib/data';
 import ProjectCover from './ProjectCover.astro';
 import CompanyRatingLink from './CompanyRatingLink.astro';
 const slides = projects.filter(p=>p.featuredReview);
+const maxSlides = 5;
 const loops = slides.length > 1;
 // Two cards at either end keep both previews visible while wrapping around.
 const track = loops ? [...slides.slice(-2), ...slides, ...slides.slice(0,2)] : slides;
 const start = loops ? 2 : 0;
 const title = '近期精选好评';
 ---
-{slides.length>0 && <section class="featured" data-featured aria-label={title}>
+{slides.length>0 && <section class="featured" data-featured data-max-slides={maxSlides} aria-label={title}>
   <div class="discovery-section-head"><h2><i aria-hidden="true"></i>{title}</h2>
     <details class="ranking-rule"><summary>入选规则 ⓘ</summary><p>近 30 天内的四星或五星评价，每个项目精选一条。刷新页面会随机轮播。</p></details>
     {loops && <div class="feature-nav"><button type="button" class="rotation" data-rotate aria-label="暂停自动轮播" title="暂停自动轮播">Ⅱ</button></div>}
@@ -36,5 +37,5 @@ const title = '近期精选好评';
       <button class="feature-side" type="button" data-next aria-label={`下一个项目：${slides[1].name}`}><span aria-hidden="true">›</span></button>
     </>}
   </div>
-  {slides.length>1 && <div class="feature-dots" aria-label="切换精选项目">{slides.map((p,i)=><button type="button" aria-label={'精选项目：'+p.name} aria-current={i===0?'true':undefined} data-dot><i></i></button>)}</div>}
+  {slides.length>1 && <div class="feature-dots" aria-label="切换精选项目">{slides.map((p,i)=><button type="button" aria-label={'精选项目：'+p.name} aria-current={i===0?'true':undefined} hidden={i>=maxSlides} data-dot><i></i></button>)}</div>}
 </section>}

@@ -48,14 +48,15 @@ export function projectStats(reviews: RatedEntry[], asOf: string) {
 }
 export type Rating = ReturnType<typeof projectStats>;
 
-type BannerProject = { name: string; cover: string; hasArtwork: boolean; rawMean: number | null };
+type BannerProject = { name: string; cover: string; cardArt?: string; hasArtwork: boolean; rawMean: number | null };
 
-export function studioBannerCovers(projects: BannerProject[]): string[] {
+export function studioBannerCovers(projects: BannerProject[], variant: 'cover' | 'cardArt' = 'cover'): string[] {
   const ranked = projects
     .filter((p): p is BannerProject & { rawMean: number } => p.hasArtwork && p.rawMean !== null)
     .sort((a, b) => b.rawMean - a.rawMean || a.name.localeCompare(b.name, 'zh-CN'));
   const aboveFour = ranked.filter(p => p.rawMean > 4);
-  return (aboveFour.length ? aboveFour : ranked.slice(0, 1)).map(p => p.cover);
+  const candidates = aboveFour.length ? aboveFour : ranked.slice(0, 1);
+  return [...new Set(candidates.map(p => p[variant] ?? p.cover))];
 }
 
 type Ranked = ReturnType<typeof projectStats> & { name: string; path: string };

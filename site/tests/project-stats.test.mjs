@@ -8,7 +8,7 @@ const rating = scores => projectStats(scores.map(s => review(s)), asOf);
 
 test('公司横幅按有图项目的实际均分选图，多项严格超过四分时进入随机候选', () => {
   const project = (name, scores, hasArtwork = true) => ({
-    name, cover: name, hasArtwork, rawMean: rating(scores).rawMean,
+    name, cover: name, cardArt: name + '-card', hasArtwork, rawMean: rating(scores).rawMean,
   });
   const low = project('低分', [2, 1]);
   const four = project('四分', [5, 3]);
@@ -20,6 +20,8 @@ test('公司横幅按有图项目的实际均分选图，多项严格超过四�
   assert.deepEqual(studioBannerCovers([missing, low, four]), [four.cover]);
   assert.deepEqual(studioBannerCovers([four, five]), [five.cover]);
   assert.deepEqual(studioBannerCovers([four, justAboveFour, five]), [five.cover, justAboveFour.cover]);
+  assert.deepEqual(studioBannerCovers([missing, low, four], 'cardArt'), [four.cardArt]);
+  assert.deepEqual(studioBannerCovers([four, justAboveFour, five], 'cardArt'), [five.cardArt, justAboveFour.cardArt]);
   const tied = [project('B', [4]), project('A', [4])];
   assert.deepEqual(studioBannerCovers(tied), ['A']);
 });

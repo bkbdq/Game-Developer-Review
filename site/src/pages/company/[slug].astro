@@ -31,7 +31,7 @@ const titles = projectsByStudio.get(company.slug) ?? [];
   <div class:list={['studio-layout',{'with-stats':rating.rated}]}>
     <div class="studio-main">
     <section id="works" aria-labelledby="works-title"><div class="discovery-section-head"><h2 id="works-title"><i aria-hidden="true"></i>旗下项目</h2></div>
-      <div class="studio-projects">{titles.map(p=><ProjectTile project={p} inStudio/>)}</div>
+      <div class="studio-projects">{titles.map(p=><ProjectTile project={p} context="studio"/>)}</div>
       {titles.length===0 && <div class="project-empty">暂无收录项目<div><a href={writeUrl} class="review-cta">评价这家公司</a></div></div>}
     </section>
     <section id="reviews" class="project-reviews studio-reviews" aria-labelledby="reviews-title">

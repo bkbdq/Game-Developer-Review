@@ -3,6 +3,7 @@ import { getToken, setToken, clearToken } from './lib/token.js';
 import { getSession, setSession, clearSession } from './lib/session.js';
 import { config } from './config.js';
 import { h } from './lib/dom.js';
+import { beijingDateTime } from './lib/time.js';
 
 const PAGE = 50;
 
@@ -110,9 +111,7 @@ function describeError(error) {
 }
 
 function formatTime(value) {
-  const date = new Date(value);
-  if (Number.isNaN(date.getTime())) return value || '—';
-  return date.toLocaleString('zh-CN', { hour12: false });
+  return beijingDateTime(value) || value || '—';
 }
 
 function objectText(item) {
@@ -166,8 +165,8 @@ async function load() {
   const params = { limit: PAGE, offset: state.offset };
   if (actionSelect.value) params.action = actionSelect.value;
   if (reviewerInput.value.trim()) params.reviewer = reviewerInput.value.trim();
-  if (fromInput.value) params.from = new Date(`${fromInput.value}T00:00:00`).toISOString();
-  if (toInput.value) params.to = new Date(`${toInput.value}T23:59:59.999`).toISOString();
+  if (fromInput.value) params.from = new Date(`${fromInput.value}T00:00:00+08:00`).toISOString();
+  if (toInput.value) params.to = new Date(`${toInput.value}T23:59:59.999+08:00`).toISOString();
 
   try {
     const data = await state.api.listAudit(params);

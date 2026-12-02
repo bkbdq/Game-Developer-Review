@@ -1,0 +1,16 @@
+{
+  "schemaVersion": 1,
+  "id": "c_nyoxolr",
+  "slug": "nyoxolr",
+  "name": "机核",
+  "aliases": [],
+  "projects": [
+    {
+      "id": "p_gadio",
+      "name": "Gadio",
+      "status": "unknown"
+    }
+  ],
+  "createdAt": "2026-12-02",
+  "updatedAt": "2026-12-02"
+}

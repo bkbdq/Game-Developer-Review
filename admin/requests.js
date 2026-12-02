@@ -4,6 +4,7 @@ import { getSession, setSession, clearSession } from './lib/session.js';
 import { createClient } from './lib/github.js';
 import { config } from './config.js';
 import { h } from './lib/dom.js';
+import { beijingDate, beijingDateTime } from './lib/time.js';
 
 const TYPE_LABEL = { deletion: '删除', correction: '更正' };
 const STATUS_LABEL = { received: '已收到', processed: '已处理', rejected: '已驳回', handled: '已处理' };
@@ -113,7 +114,7 @@ function renderList() {
       class: 'item' + (state.selected?.id === item.id ? ' active' : ''),
       onClick: () => selectItem(item),
     },
-      h('div', { class: 'item-head' }, h('strong', {}, title), h('span', {}, (item.createdAt || '').slice(0, 10))),
+      h('div', { class: 'item-head' }, h('strong', {}, title), h('span', {}, beijingDate(item.createdAt))),
       h('div', { class: 'item-meta' }, (item.message || '').slice(0, 42)),
     ));
   });
@@ -154,7 +155,7 @@ function renderRequest(item) {
     field('回执编号', item.receipt),
     field('评价 ID', item.reviewId),
     field('公司 ID', item.companyId),
-    field('提交时间', (item.createdAt || '').slice(0, 19).replace('T', ' ')),
+    field('提交时间', beijingDateTime(item.createdAt)),
     field('申请原因', item.message),
     h('div', { class: 'actions' }, ...actions),
     h('p', { class: 'status', id: 'detail-status', role: 'status' }),
@@ -165,7 +166,7 @@ function renderContact(item) {
   queueDetail.replaceChildren(
     h('h2', {}, '联系消息'),
     field('状态', STATUS_LABEL[item.status] || item.status),
-    field('提交时间', (item.createdAt || '').slice(0, 19).replace('T', ' ')),
+    field('提交时间', beijingDateTime(item.createdAt)),
     field('联系方式', item.contact),
     field('内容', item.message),
     h('div', { class: 'actions' }, actionButton('标记已处理', () => handleContact(item))),

@@ -1,3 +1,5 @@
+import { beijingDate } from './time.js';
+
 const ALPHABET = '0123456789ABCDEFGHJKMNPQRSTVWXYZ';
 const COMPANY_ID = /^c_[a-z0-9_-]+$/;
 const PROJECT_ID = /^p_[a-z0-9_-]+$/;
@@ -18,7 +20,7 @@ export function newReviewId(now = Date.now()) {
   return `rv_${encodeTime(now, 10)}${random}`;
 }
 
-export const today = () => new Date().toISOString().slice(0, 10);
+export const today = () => beijingDate(Date.now());
 
 export function slugify(value) {
   return String(value || '')

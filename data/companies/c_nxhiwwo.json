@@ -1,0 +1,16 @@
+{
+  "schemaVersion": 1,
+  "id": "c_nxhiwwo",
+  "slug": "nxhiwwo",
+  "name": "游族",
+  "aliases": [],
+  "projects": [
+    {
+      "id": "p_3-ujoeto",
+      "name": "少年三国志3",
+      "status": "unknown"
+    }
+  ],
+  "createdAt": "2026-12-03",
+  "updatedAt": "2026-12-03"
+}

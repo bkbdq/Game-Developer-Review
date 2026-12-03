@@ -9,8 +9,13 @@
       "id": "p_nrdf9kk",
       "name": "鸣潮",
       "status": "live"
+    },
+    {
+      "id": "p_n62zk6i",
+      "name": "在研项目",
+      "status": "unknown"
     }
   ],
   "createdAt": "2026-11-26",
-  "updatedAt": "2026-11-26"
+  "updatedAt": "2026-12-03"
 }

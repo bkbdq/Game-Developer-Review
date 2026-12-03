@@ -1,0 +1,16 @@
+{
+  "schemaVersion": 1,
+  "id": "c_n4at1wd",
+  "slug": "n4at1wd",
+  "name": "蛮啾",
+  "aliases": [],
+  "projects": [
+    {
+      "id": "p_n4upaj8",
+      "name": "蓝色星原",
+      "status": "unknown"
+    }
+  ],
+  "createdAt": "2026-12-03",
+  "updatedAt": "2026-12-03"
+}

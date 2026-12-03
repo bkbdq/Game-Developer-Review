@@ -1,0 +1,16 @@
+{
+  "schemaVersion": 1,
+  "id": "c_nkif43h",
+  "slug": "nkif43h",
+  "name": "艺画开天",
+  "aliases": [],
+  "projects": [
+    {
+      "id": "p_nblr0vc",
+      "name": "凡应",
+      "status": "unknown"
+    }
+  ],
+  "createdAt": "2026-12-02",
+  "updatedAt": "2026-12-02"
+}

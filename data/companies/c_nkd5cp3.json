@@ -1,0 +1,16 @@
+{
+  "schemaVersion": 1,
+  "id": "c_nkd5cp3",
+  "slug": "nkd5cp3",
+  "name": "世亚华游",
+  "aliases": [],
+  "projects": [
+    {
+      "id": "p_nvlzqkv",
+      "name": "浑天",
+      "status": "unknown"
+    }
+  ],
+  "createdAt": "2026-12-03",
+  "updatedAt": "2026-12-03"
+}

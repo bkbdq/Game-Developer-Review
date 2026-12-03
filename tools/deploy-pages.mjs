@@ -1,4 +1,5 @@
-import { cpSync, existsSync, mkdirSync, rmSync } from 'node:fs';
+import { createHash } from 'node:crypto';
+import { cpSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { spawnSync } from 'node:child_process';
@@ -38,6 +39,19 @@ rmSync(stageDir, { recursive: true, force: true });
 mkdirSync(stageDir, { recursive: true });
 cpSync(assetsDir, stageDir, { recursive: true });
 if (functionsDir) cpSync(functionsDir, join(stageDir, 'functions'), { recursive: true });
+
+// Use new resource URLs whenever the survey script or stylesheet changes.
+if (project === 'gdr-survey') {
+  const indexPath = join(stageDir, 'index.html');
+  const html = readFileSync(indexPath, 'utf8').replace(
+    /(?:src|href)="\/(app\.js|style\.css)"/g,
+    (attribute, file) => {
+      const version = createHash('sha256').update(readFileSync(join(stageDir, file))).digest('hex').slice(0, 12);
+      return attribute.replace(file, file + '?v=' + version);
+    },
+  );
+  writeFileSync(indexPath, html);
+}
 
 const result = spawnSync(
   'npx',

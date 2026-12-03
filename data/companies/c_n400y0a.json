@@ -1,0 +1,16 @@
+{
+  "schemaVersion": 1,
+  "id": "c_n400y0a",
+  "slug": "n400y0a",
+  "name": "巨人网络",
+  "aliases": [],
+  "projects": [
+    {
+      "id": "p_ng1e67l",
+      "name": "龙与世界的尽头",
+      "status": "unknown"
+    }
+  ],
+  "createdAt": "2026-12-02",
+  "updatedAt": "2026-12-02"
+}

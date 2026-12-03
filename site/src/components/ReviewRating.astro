@@ -2,12 +2,12 @@
 import { minimumRatingCount, type Rating } from '../lib/project-stats';
 interface Props { rating: Rating }
 const { rating } = Astro.props;
-const hint = rating.rated ? undefined : `满 ${minimumRatingCount} 篇后显示等级`;
+const hint = rating.rated ? undefined : `满 ${minimumRatingCount} 篇后显示等级和平均分`;
 ---
 <span class="rating-summary" data-tone={rating.tone} title={hint}>
   <b class="grade">{rating.grade}</b>
   <small>{rating.count} 篇评价</small>
-  {rating.rated && rating.ratio === null && <small>以中评为主</small>}
+  {rating.rated && <small>平均分 {rating.meanScore?.toFixed(1)} / 5</small>}
 </span>
 
 <style>

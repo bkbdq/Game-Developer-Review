@@ -1,16 +1,50 @@
 import { getBoardPageSizes } from './project-board';
+import { today, recentCutoff, recentScores, isRecentPick } from './project-stats';
+import { shuffle } from './shuffle';
 
 function setupFeatured(feature: HTMLElement) {
-  const slides = Array.from(feature.querySelectorAll<HTMLElement>('[data-slide]'));
-  const dots = Array.from(feature.querySelectorAll<HTMLButtonElement>('[data-dot]'));
   const stage = feature.querySelector<HTMLElement>('.feature-stage')!;
-  let current = 0;
-  if(slides.length<2) return;
   const track = stage.querySelector<HTMLElement>('.feature-track')!;
+  const cutoff = recentCutoff(today());
+  const originals = Array.from(track.querySelectorAll<HTMLElement>('[data-slide]'));
+  const originalDots = Array.from(feature.querySelectorAll<HTMLButtonElement>('[data-dot]'));
+  const dotFor = new Map(originals.map((slide,i)=>[slide,originalDots[i]]));
+  const slides = shuffle(originals.filter(slide=>slide.dataset.date! >= cutoff)).slice(0,Number(feature.dataset.maxSlides));
+  const dots = slides.map(slide=>dotFor.get(slide)).filter((dot): dot is HTMLButtonElement=>Boolean(dot));
+  const loops = slides.length > 1;
+  const clone = (slide: HTMLElement) => {
+    const copy = slide.cloneNode(true) as HTMLElement;
+    copy.removeAttribute('data-slide');
+    copy.removeAttribute('aria-current');
+    copy.inert = true;
+    return copy;
+  };
+  const initialSlot = loops ? 2 : 0;
+  const cardsToRender = loops ? [...slides.slice(-2).map(clone), ...slides, ...slides.slice(0,2).map(clone)] : slides;
+  track.replaceChildren(...cardsToRender);
+  track.style.setProperty('--offset',String(-initialSlot));
+  stage.toggleAttribute('data-loop',loops);
+  slides.forEach((slide,i)=>{
+    slide.inert = i !== 0;
+    if (i === 0) slide.setAttribute('aria-current','true'); else slide.removeAttribute('aria-current');
+  });
+  feature.querySelector('.feature-dots')?.replaceChildren(...dots);
+  dots.forEach((dot,i)=>{
+    dot.hidden = false;
+    if (i===0) dot.setAttribute('aria-current','true'); else dot.removeAttribute('aria-current');
+  });
+  if (!loops) {
+    feature.querySelectorAll('.feature-nav,.feature-side,.feature-dots').forEach(el=>el.remove());
+    if (!slides.length) feature.remove();
+    return;
+  }
+  let current = 0;
   const cards = Array.from(track.children) as HTMLElement[];
   const first = cards.indexOf(slides[0]);
   const previous = stage.querySelector<HTMLButtonElement>('[data-prev]')!;
   const following = stage.querySelector<HTMLButtonElement>('[data-next]')!;
+  previous.setAttribute('aria-label','上一个项目：'+slides[slides.length-1].querySelector('h3')!.textContent);
+  following.setAttribute('aria-label','下一个项目：'+slides[1].querySelector('h3')!.textContent);
   let slot = first;
   const rotate = feature.querySelector<HTMLButtonElement>('[data-rotate]')!;
   const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
@@ -115,7 +149,13 @@ export function setupDiscovery() {
   const links=Array.from(menu.querySelectorAll<HTMLAnchorElement>('[data-search]'));
   const board=home.querySelector<HTMLElement>('#projects')!;
   const tiles=Array.from(board.querySelectorAll<HTMLElement>('[data-project]'));
-  const picks=tiles.filter(tile=>tile.hasAttribute('data-pick'));
+  const asOf = today();
+  const picks = shuffle(tiles.filter(tile=>{
+    const entries: [string, number][] = JSON.parse(tile.dataset.recentReviews!);
+    const stats = recentScores(entries.map(([publishedAt,score])=>({publishedAt,score})),asOf);
+    tile.querySelector('[data-recent-positive]')!.textContent = String(stats.recentPositive);
+    return isRecentPick(stats);
+  })).slice(0,12);
   const status=home.querySelector<HTMLElement>('[data-search-status]')!;
   const pagination=home.querySelector<HTMLElement>('.project-pagination')!;
   const previousPage=pagination.querySelector<HTMLButtonElement>('[data-page-prev]')!;
@@ -151,8 +191,10 @@ export function setupDiscovery() {
       if (overview && slot>=0) tile.dataset.boardSlot=String(slot+1);
       else delete tile.dataset.boardSlot;
     }
-    arrows.hidden=indicators.hidden=!overview || groupCount<=1;
+    arrows.hidden=!overview || groupCount<=1;
+    indicators.hidden=!overview;
     dots.forEach((dot,i)=>{
+      dot.hidden = i >= groupCount || groupCount <= 1;
       if (i===positions.overview) dot.setAttribute('aria-current','true');
       else dot.removeAttribute('aria-current');
     });
@@ -167,6 +209,29 @@ export function setupDiscovery() {
     renderPage();
     status.textContent=`第 ${positions.overview+1} / ${groupCount} 组，共 ${picks.length} 个项目`;
   }
+  const rotateBoard = board.querySelector<HTMLButtonElement>('[data-board-rotate]')!;
+  const motion = matchMedia('(prefers-reduced-motion: reduce)');
+  let autoBoard = !motion.matches;
+  let boardTimer = 0;
+  function scheduleBoard() {
+    window.clearTimeout(boardTimer);
+    rotateBoard.hidden = mode !== 'overview' || groupCount < 2;
+    rotateBoard.textContent = autoBoard ? 'Ⅱ' : '▶';
+    rotateBoard.setAttribute('aria-label', autoBoard ? '暂停近期好评项目轮播' : '播放近期好评项目轮播');
+    if (!autoBoard || rotateBoard.hidden || document.hidden || board.matches(':hover') || board.contains(document.activeElement)) return;
+    boardTimer = window.setTimeout(() => {
+      positions.overview = (positions.overview + 1) % groupCount;
+      renderPage();
+      scheduleBoard();
+    }, 8000);
+  }
+  rotateBoard.addEventListener('click',()=>{autoBoard = !autoBoard; scheduleBoard();});
+  motion.addEventListener('change',()=>{autoBoard = !motion.matches; scheduleBoard();});
+  board.addEventListener('pointerenter',()=>window.clearTimeout(boardTimer));
+  board.addEventListener('pointerleave',scheduleBoard);
+  board.addEventListener('focusin',()=>window.clearTimeout(boardTimer));
+  board.addEventListener('focusout',()=>queueMicrotask(scheduleBoard));
+  document.addEventListener('visibilitychange',scheduleBoard);
   previousGroup.addEventListener('click',()=>showGroup(positions.overview-1));
   nextGroup.addEventListener('click',()=>showGroup(positions.overview+1));
   dots.forEach((dot,i)=>dot.addEventListener('click',()=>showGroup(i)));
@@ -198,13 +263,14 @@ export function setupDiscovery() {
     results=query ? tiles.filter(tile=>tile.dataset.project!.includes(query)) : browseAll ? tiles : picks;
     const count=results.length;
     renderPage();
+    scheduleBoard();
     clear.hidden=!query;
     if(feature) feature.hidden=Boolean(query);
     home.querySelector<HTMLElement>('[data-library-title]')!.textContent=query?'项目搜索结果':browseAll?'全部项目':'近期好评项目';
     home.querySelector<HTMLElement>('[data-result-count]')!.textContent=String(count);
     home.querySelector<HTMLElement>('[data-empty]')!.hidden=!query || count!==0;
     home.querySelector<HTMLElement>('[data-no-picks]')!.hidden=Boolean(query) || count!==0;
-    home.querySelector<HTMLElement>('.ranking-rule')!.hidden=mode!=='overview';
+    board.querySelector<HTMLElement>('.ranking-rule')!.hidden=mode!=='overview';
     home.querySelector<HTMLElement>('[data-back-to-picks]')!.hidden=mode!=='all';
     const matches=links.filter(link=>link.dataset.search!.includes(query));
     // Prefer direct company or project name matches over a project matched via its parent company.

@@ -1,0 +1,21 @@
+{
+  "schemaVersion": 1,
+  "id": "c_n7s0f8y",
+  "slug": "n7s0f8y",
+  "name": "米哈游",
+  "aliases": [],
+  "projects": [
+    {
+      "id": "p_3-zd8jye",
+      "name": "崩坏3",
+      "status": "unknown"
+    },
+    {
+      "id": "p_npksu0w",
+      "name": "绝区零",
+      "status": "unknown"
+    }
+  ],
+  "createdAt": "2026-12-02",
+  "updatedAt": "2026-12-03"
+}

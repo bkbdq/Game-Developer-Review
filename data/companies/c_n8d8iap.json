@@ -1,0 +1,16 @@
+{
+  "schemaVersion": 1,
+  "id": "c_n8d8iap",
+  "slug": "n8d8iap",
+  "name": "广州乐牛",
+  "aliases": [],
+  "projects": [
+    {
+      "id": "p_nouyza3",
+      "name": "灵妖劫",
+      "status": "unknown"
+    }
+  ],
+  "createdAt": "2026-12-02",
+  "updatedAt": "2026-12-02"
+}

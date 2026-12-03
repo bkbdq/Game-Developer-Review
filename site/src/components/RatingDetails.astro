@@ -7,19 +7,17 @@ const { rating } = Astro.props;
 <div class="rating-detail">
   <div class="rating-head">
     <ReviewRating rating={rating}/>
-    {rating.ratio !== null && <div class="rating-percent"><b>{Math.round(rating.ratio * 100)}%</b><small>好评率</small></div>}
   </div>
   {rating.rated ? (
     <ul class="rating-counts" aria-label="评价构成">
-      <li>好评 <b>{rating.positive}</b> 篇</li>
-      <li>中评 <b>{rating.neutral}</b> 篇</li>
-      <li>差评 <b>{rating.negative}</b> 篇</li>
+      {[5,4,3,2,1].map(n=><li>{n} 星 <b>{rating.distribution[n-1]}</b> 篇</li>)}
     </ul>
-  ) : <p class="sample-note">满 {minimumRatingCount} 篇后显示等级</p>}
+  ) : <p class="sample-note">满 {minimumRatingCount} 篇后显示等级和平均分</p>}
   <details class="rating-guide">
     <summary>评级规则</summary>
-    <p>4–5 星计为好评，3 星计为中评，1–2 星计为差评。好评率 = 好评数 ÷（好评数 + 差评数）。全部为中评时，等级为“褒贬不一（以中评为主）”。</p>
-    <p>本站沿用 Steam 风格的等级名称，按开发者评价独立统计。满 {minimumRatingCount} 篇开始评级，满 20 篇且好评率达到 80% 可获“特别好评”，满 50 篇且达到 95% 可获“好评如潮”。</p>
+    <p>全部已发布评价按 1–5 星等权平均，四舍五入到一位小数后定级。满 5 篇显示等级和平均分。</p>
+    <p>4.5 分起特别好评，4.0 分起好评，3.5 分起多半好评，3.0 分起褒贬不一，2.5 分起多半差评，2.0 分起差评，低于 2.0 分为特别差评。恰好达到分档线时归入较高一档。</p>
+    <p>满 50 篇时，特别好评升级为好评如潮，特别差评升级为差评如潮。</p>
   </details>
 </div>
 
@@ -28,9 +26,7 @@ const { rating } = Astro.props;
   .rating-head { display:flex; align-items:center; flex-wrap:wrap; gap:12px; }
   .rating-head :global(.rating-summary) { justify-items:start; }
   .rating-head :global(.grade) { font-size:clamp(20px,2vw,26px); }
-  .rating-percent { display:grid; border-left:1px solid #526471; padding-left:12px; }
-  .rating-percent b { color:#eff4f7; font-variant-numeric:tabular-nums; font-size:20px; line-height:1.3; }
-  .rating-percent small, .rating-detail .sample-note { font-size:13px; }
+  .rating-detail .sample-note { font-size:13px; }
   .rating-counts { list-style:none; display:flex; flex-wrap:wrap; gap:4px 14px; padding:0; margin:10px 0 0; font-size:13px; }
   .rating-detail .sample-note { margin:8px 0 0; color:#becbd4; }
   .rating-guide { font-size:13px; }

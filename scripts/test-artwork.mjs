@@ -250,6 +250,34 @@ test('R2 配图接口在存储未绑定或上传不完整时拒绝提交', async
   assert.equal((await readArtwork({env,params:{},request:new Request(url)})).status,404);
 });
 
+test('项目两档大图保留原稿四角，卡片单独使用所选焦点和适配方式', async () => {
+  const source = await sharp(Buffer.from(`<svg xmlns="http://www.w3.org/2000/svg" width="160" height="240">
+    <rect width="160" height="240" fill="#303030"/>
+    <rect width="32" height="48" fill="#ff0000"/><rect x="128" width="32" height="48" fill="#00ff00"/>
+    <rect y="192" width="32" height="48" fill="#0000ff"/><rect x="128" y="192" width="32" height="48" fill="#ffff00"/>
+  </svg>`)).png().toBuffer();
+  const library = createArtworkLibrary(tmpdir());
+  const settings = { company:'c_test', target:'p_test', mode:'cover', x:100, y:100, title:'测试封面', page:'', provider:'本机图片' };
+  const cropped = await library.prepare(settings, source);
+  const contained = await library.prepare({...settings, mode:'contain', x:0, y:0}, source);
+  const {version, fullFrame, ...oldSettings} = cropped.saved;
+  assert.equal(fullFrame, true);
+  const oldVersion = createHash('sha256').update(Buffer.from(cropped.source, 'base64'))
+    .update(JSON.stringify(oldSettings)).digest('hex').slice(0, 16);
+  assert.notEqual(version, oldVersion, '全图输出不能覆盖已有的裁切版本');
+  assert.notEqual(cropped.files.card, contained.files.card);
+  for (const [key, width, height] of [['cover', 1280, 720], ['detail', 1080, 480]]) {
+    assert.equal(cropped.files[key], contained.files[key]);
+    const {data, info} = await sharp(Buffer.from(cropped.files[key], 'base64')).raw().toBuffer({resolveWithObject:true});
+    assert.deepEqual([info.width, info.height], [width, height]);
+    const corners = [[.1, .1, [255,0,0]], [.9, .1, [0,255,0]], [.1, .9, [0,0,255]], [.9, .9, [255,255,0]]];
+    for (const [x, y, rgb] of corners) {
+      const offset = (Math.floor(y * height) * width + Math.floor(x * width)) * info.channels;
+      assert.ok(rgb.every((value, channel) => Math.abs(data[offset + channel] - value) < 12), `${key} 缺少原稿角标 ${x}/${y}`);
+    }
+  }
+});
+
 test('提交将展示图写入对象存储，仓库只更新记录，支持重试与冲突检测', async t => {
   const root = await mkdtemp(join(tmpdir(), 'goodcorp-artwork-'));
   t.after(() => rm(root, {recursive:true,force:true}));

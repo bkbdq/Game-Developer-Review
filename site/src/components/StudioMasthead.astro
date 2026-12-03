@@ -2,21 +2,33 @@
 import Mark from './Mark.astro';
 import { type Company } from '../lib/data';
 import { projectsByStudio } from '../lib/projects';
+import { studioBannerCovers } from '../lib/project-stats';
 import { catalogArtwork, defaultArtwork } from '../lib/artwork';
 interface Props { company: Company }
 const { company } = Astro.props;
 const titles = projectsByStudio.get(company.slug) ?? [];
 const custom = catalogArtwork(company.id);
-const featured = titles.find(p => p.hasArtwork);
-const banner = featured?.cover ?? defaultArtwork;
+const covers = studioBannerCovers(titles);
+const fallback = covers[0] ?? defaultArtwork;
+const randomize = covers.length > 1;
 ---
 <header class="studio-mast">
-  <img class="studio-panorama" src={banner} alt="" fetchpriority="high" />
+  <img class="studio-panorama" src={randomize ? undefined : fallback}
+    data-covers={randomize ? JSON.stringify(covers) : undefined} alt="" fetchpriority="high" />
+  {randomize && <>
+    <script is:inline>
+      {
+        const image = document.currentScript.previousElementSibling;
+        const covers = JSON.parse(image.dataset.covers);
+        image.src = covers[Math.floor(Math.random() * covers.length)];
+      }
+    </script>
+    <noscript><img class="studio-panorama" src={fallback} alt="" fetchpriority="high" /></noscript>
+  </>}
   <div class="studio-identity">
     <div class="studio-name"><Mark slug={company.slug} src={custom?.logo} scale={custom?.logoScale}/><div>
       <h1>{company.name}</h1>
     </div></div>
     <div class="studio-metrics"><span><b>{titles.length}</b> 个项目</span><span><b>{company.reviewCount}</b> 篇评价</span></div>
   </div>
-  {featured && <a class="studio-art-link" href={featured.path}>旗下项目 · {featured.name} ↗</a>}
 </header>

@@ -128,7 +128,7 @@
               <div class="grid">
                 <label>项目 ID <input id="new-project-id" placeholder="p_xxx" autocomplete="off"></label>
                 <label>项目名 <input id="new-project-name" maxlength="50" autocomplete="off"></label>
-                <label>状态
+                <label hidden>状态
                   <select id="new-project-status">
                     <option value="live">已上线</option>
                     <option value="dev">在研</option>
@@ -149,10 +149,10 @@
                   <option value="1">1</option>
                 </select>
               </label>
-              <label>标题（选填） <input id="review-title" maxlength="40" autocomplete="off"></label>
+              <label hidden>标题（选填） <input id="review-title" maxlength="40" autocomplete="off"></label>
             </div>
 
-            <label>在职时长（选填，四区间）
+            <label hidden>在职时长（选填，四区间）
               <select id="profile-tenure"></select>
             </label>
 
@@ -171,6 +171,9 @@
 
             <fieldset>
               <legend>发布前检查（全部勾选才能通过或暂存）</legend>
+              <div class="checks-toolbar">
+                <button id="check-all-button" type="button" class="ghost">检查完毕（一键勾选）</button>
+              </div>
               <div id="checklist" class="checks vertical">
                 <label><input type="checkbox" class="check-item" value="pii"> 不含真实姓名、联系方式、身份证号、住址</label>
                 <label><input type="checkbox" class="check-item" value="secret"> 不含未公开的项目代号、内部系统名或商业秘密</label>

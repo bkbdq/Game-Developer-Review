@@ -4,7 +4,7 @@ import MessageForm from '../components/MessageForm.astro';
 ---
 <InfoPage title="申请删除或更正">
   <MessageForm author />
-  <section>
+  <section class="request-lookup">
     <h2>查询处理状态</h2>
     <p>输入提交申请时使用的回执编号，可以查看已提交申请的处理结果。</p>
     <form id="status-form" class="status-form">
@@ -25,6 +25,12 @@ import MessageForm from '../components/MessageForm.astro';
     deletion: '删除',
     correction: '更正',
   };
+  // 接口返回的是 UTC 时间，展示统一换算成北京时间（UTC+8）
+  const beijingDate = (value: string) => {
+    const time = Date.parse(value || '');
+    if (!Number.isFinite(time)) return '';
+    return new Date(time + 8 * 60 * 60 * 1000).toISOString().slice(0, 10);
+  };
   form?.addEventListener('submit', async event => {
     event.preventDefault();
     const receipt = input?.value.trim() || '';
@@ -44,8 +50,8 @@ import MessageForm from '../components/MessageForm.astro';
         result.replaceChildren(...data.requests.map((item: Record<string, string>) => {
           const line = document.createElement('p');
           line.textContent = `${labels[item.type] || item.type} · ${labels[item.status] || item.status}` +
-            ` · 提交于 ${String(item.createdAt || '').slice(0, 10)}` +
-            (item.processedAt ? ` · 处理于 ${String(item.processedAt).slice(0, 10)}` : '') +
+            ` · 提交于 ${beijingDate(String(item.createdAt || ''))}` +
+            (item.processedAt ? ` · 处理于 ${beijingDate(String(item.processedAt))}` : '') +
             (item.resultNote ? ` · ${item.resultNote}` : '');
           return line;
         }));
@@ -56,6 +62,7 @@ import MessageForm from '../components/MessageForm.astro';
   });
 </script>
 <style>
+  .request-lookup { border-top:1px solid #526675; margin-top:24px; padding-top:20px; }
   .status-form { display: grid; gap: 12px; margin: 18px 0; }
   .status-form label { display: grid; gap: 4px; }
   .status-form input {

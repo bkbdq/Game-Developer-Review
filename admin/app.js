@@ -4,6 +4,7 @@ import { getToken, setToken, clearToken } from './lib/token.js';
 import { getSession, setSession, clearSession } from './lib/session.js';
 import { config } from './config.js';
 import { h } from './lib/dom.js';
+import { beijingDate, beijingMinute, beijingDateTime } from './lib/time.js';
 import { bestKeyScore, buildAliasIndex, normalize, AUTO_MATCH_THRESHOLD } from './lib/match.js';
 import { createCombobox } from './lib/combo.js';
 import { scanDraft, highlightRanges } from './lib/sensitive.js';
@@ -103,6 +104,7 @@ const similarBox = $('#similar-box');
 const tagList = $('#tag-list');
 const tenureSelect = $('#profile-tenure');
 const checklist = $('#checklist');
+const checkAllButton = $('#check-all-button');
 const approveButton = $('#approve-button');
 const stageButton = $('#stage-button');
 const rejectButton = $('#reject-button');
@@ -310,7 +312,7 @@ function renderList() {
           h('strong', {}, change.title),
           h('span', { class: 'change-action' }, info.action)),
         h('div', { class: 'item-meta' },
-          [change.kind === 'review' ? '评价' : '公司', (change.stagedAt || '').slice(0, 16).replace('T', ' ')].join(' · ')),
+          [change.kind === 'review' ? '评价' : '公司', beijingMinute(change.stagedAt)].join(' · ')),
       ));
     });
     pendingCount.textContent = `共 ${state.changes.length} 项待提交改动`;
@@ -335,7 +337,7 @@ function renderList() {
           h('strong', {}, entry.company.name || '（未填公司）'),
           h('span', {}, `${entry.review.score} 分`)),
         h('div', { class: 'item-meta' },
-          [projectName(entry.review, entry.company), (entry.stagedAt || '').slice(0, 10)].filter(Boolean).join(' · ')),
+          [projectName(entry.review, entry.company), beijingDate(entry.stagedAt)].filter(Boolean).join(' · ')),
         h('button', {
           type: 'button',
           class: 'ghost small',
@@ -355,7 +357,7 @@ function renderList() {
           h('strong', {}, item.view.company || '（未填公司）'),
           h('span', {}, `${item.view.score} 分`)),
         h('div', { class: `item-meta${waited >= 7 ? ' warn' : ''}` },
-          [item.view.project, (item.raw.submittedAt || '').slice(0, 10), waited >= 0 ? `已等待 ${waited} 天` : ''].filter(Boolean).join(' · ')),
+          [item.view.project, beijingDate(item.raw.submittedAt), waited >= 0 ? `已等待 ${waited} 天` : ''].filter(Boolean).join(' · ')),
         item.view.flags.length ? h('div', { class: 'flags' }, item.view.flags.join(' · ')) : null,
       ));
     });
@@ -763,7 +765,7 @@ function renderDetail(item) {
     `公司原文：${view.company || '—'}`,
     `项目原文：${view.project || '—'}`,
     `评分：${view.score}`,
-    `提交时间：${(view.submittedAt || '').slice(0, 19).replace('T', ' ')}`,
+    `提交时间：${beijingDateTime(view.submittedAt)}`,
     view.wish ? `希望被吐槽：${view.wish}` : '',
     view.flags.length ? `风控标记：${view.flags.join(', ')}` : '',
     `正文：${view.comment}`,
@@ -1518,6 +1520,10 @@ rejectReason.addEventListener('change', () => { rejectNoteRow.hidden = rejectRea
 checklist.addEventListener('change', () => {
   state.checked = new Set([...checklist.querySelectorAll('input.check-item:checked')].map(input => input.value));
   refreshGate();
+});
+checkAllButton.addEventListener('click', () => {
+  checklist.querySelectorAll('input.check-item').forEach(input => { input.checked = true; });
+  checklist.dispatchEvent(new Event('change'));
 });
 commentInput.addEventListener('input', () => {
   refreshSensitive();

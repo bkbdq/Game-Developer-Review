@@ -161,6 +161,7 @@ function draw() {
   $('search-status').textContent = e.searchStatus || '';
   $('ds-search').disabled = e.saving || Boolean(e.dsBusy);
   $('ds-status').textContent = e.dsStatus || '';
+  $('mode-label').textContent = e.kind === 'project' ? '项目卡片适配方式' : '适配方式';
   $('mode').value = e.mode;
   $('x').value = e.x;
   $('y').value = e.y;
@@ -185,7 +186,7 @@ function draw() {
     if (e.pick.page) $('source').append('　', h('a', { href:e.pick.page, target:'_blank', rel:'noopener noreferrer' }, '查看来源 ↗'));
   }
   $('previews').replaceChildren(...sizes[e.kind].map(s => {
-    const frame = h('div', {class:'frame'});
+    const frame = h('div', {class:'frame', dataset:{fit:s.fit || ''}});
     frame.style.aspectRatio = s.width + '/' + s.height;
     if (e.pick) frame.append(h('img', {src: imageUrl(e.pick), alt: e.name + '的' + s.label + '预览'}));
     return h('figure', {}, frame, h('figcaption', {}, s.label, h('small', {}, s.width + ' × ' + s.height)));
@@ -196,8 +197,9 @@ function draw() {
 function position() {
   if (!active) return;
   for (const img of $('previews').querySelectorAll('img')) {
-    img.style.objectFit = active.mode;
-    img.style.objectPosition = active.mode === 'contain' ? 'center' : active.x + '% ' + active.y + '%';
+    const fit = img.parentElement.dataset.fit || active.mode;
+    img.style.objectFit = fit;
+    img.style.objectPosition = fit === 'cover' ? active.x + '% ' + active.y + '%' : 'center';
   }
 }
 
@@ -525,7 +527,7 @@ function askForToken() {
   });
 }
 
-async function publish(items, report, onDone) {
+async function publish(items, report, onDone, stagedItems) {
   if (publishing || !items.length) return;
   publishing = true;
   items.forEach(e => { e.saving = true; });
@@ -540,16 +542,17 @@ async function publish(items, report, onDone) {
       throw err;
     }
     setToken(token);
-    const stagedCount = items.filter(e => e.staged).length;
-    report(stagedCount === items.length ? '正在上传暂存的展示图并提交记录…' : '正在将展示图保存到 Cloudflare R2…');
+    report(stagedItems ? '正在上传暂存的展示图并提交记录…' : '正在将展示图保存到 Cloudflare R2…');
     const previews = new Map();
     const result = await publishArtwork({client:createClient(token), config, items, upload:(...args)=>uploadArtwork(token,...args), prepare:async e => {
-      if (e.staged) {
-        // 暂存条目已在本机裁切好，批量时直接复用成品上传。
-        previews.set(e, {source:webpFile(e.staged.source), card:webpFile(e.staged.files.card)});
-        return {saved:e.staged.saved, source:e.staged.source, files:e.staged.files};
+      let prepared = stagedItems?.[e.company + '/' + e.target];
+      if (!prepared) {
+        prepared = await prepare(e);
+      } else if (e.kind === 'project' && !prepared.saved.fullFrame) {
+        // Older staged projects still have their complete source in IndexedDB.
+        const photo = {...prepared.saved, file:webpFile(prepared.source)};
+        prepared = await prepare({...e, ...prepared.saved, pick:photo});
       }
-      const prepared = await prepare(e);
       previews.set(e, {source:webpFile(prepared.source), card:webpFile(prepared.files.card)});
       return prepared;
     }});
@@ -659,7 +662,6 @@ $('stage-upload').onclick = () => {
   for (const s of Object.values(map)) {
     const e = entries.find(row => row.company === s.company && row.target === s.target);
     if (!e || e.saving) { skipped.push(s.name); continue; }
-    e.staged = s;
     e.changed = true;
     items.push(e);
   }
@@ -675,7 +677,7 @@ $('stage-upload').onclick = () => {
     saveStage(rest);
     stageReview(); directory();
     if (skipped.length) $('batch-status').textContent += '（另有 ' + skipped.length + ' 项未找到对应条目，仍保留在暂存区）';
-  });
+  }, map);
 };
 $('stage').onclick = async () => {
   const e = active;

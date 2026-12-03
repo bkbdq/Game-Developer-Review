@@ -1,9 +1,13 @@
 ---
 import type { Project } from '../lib/projects';
 import { href } from '../lib/data';
-interface Props { project: Project; eager?: boolean; src?: string }
-const { project, eager = false, src = project.cover } = Astro.props;
+import { sizes } from '../../../admin/lib/artwork-sizes.js';
+interface Props { project: Project; eager?: boolean; src?: string; frame?: 'cover' | 'detail' }
+const { project, eager = false, frame, src = frame ? project.frames[frame] : project.cover } = Astro.props;
+const size = frame && sizes.project.find(preset => preset.key === frame);
 ---
-<span class="project-art" style={{'--art-position':project.artPosition}}>
-  <img src={src ?? href('images/studio.webp')} alt="" loading={eager?'eager':'lazy'} decoding="async" fetchpriority={eager?'high':undefined} />
+<span class:list={['project-art', { 'full-frame': size }]}
+  style={{'--art-position':project.artPosition, aspectRatio:size && `${size.width} / ${size.height}`}}>
+  <img src={src ?? href('images/studio.webp')} alt="" width={size?.width} height={size?.height}
+    loading={eager?'eager':'lazy'} decoding="async" fetchpriority={eager?'high':undefined} />
 </span>

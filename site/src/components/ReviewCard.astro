@@ -1,8 +1,8 @@
 ---
-import { taxonomy, label, month, type Review } from '../lib/data';
+import { href, taxonomy, label, month, type Review } from '../lib/data';
 interface Props { review: Review; projectName?: string; projectFilter?: string; showTenure?: boolean }
 const {review:r,projectName,projectFilter,showTenure=false}=Astro.props;
-const meta = [projectName, showTenure && label(taxonomy.tenures, r.profile?.tenure)].filter(Boolean).join(' · ');
+const tenure = showTenure && label(taxonomy.tenures, r.profile?.tenure);
 ---
 <article class="panel review" data-project={projectFilter}>
   <div class="review-line">
@@ -11,5 +11,34 @@ const meta = [projectName, showTenure && label(taxonomy.tenures, r.profile?.tenu
   </div>
   {r.title && <h3>{r.title}</h3>}
   {r.comment.length>140 ? <details><summary><span class="excerpt">{r.comment.slice(0,120)}… <em>展开全文</em></span><em class="collapse">收起全文</em></summary><p>{r.comment}</p></details> : <p>{r.comment}</p>}
-  {meta && <div class="review-meta">{meta}</div>}
+  {(projectName || tenure) && <div class="review-meta">
+    {projectName && <span class="review-project">
+      <img class="project-icon" src={href('images/gc/project-gamepad.png')} width="34" height="18" alt="项目" title="项目" />
+      <span>{projectName}</span>
+    </span>}
+    {tenure && <span>{tenure}</span>}
+  </div>}
 </article>
+
+<style>
+  .review summary { display:block; list-style:none; }
+  .review summary::-webkit-details-marker { display:none; }
+  .review-meta { display:flex; flex-wrap:wrap; align-items:center; gap:6px 10px; }
+  .review-project {
+    display:inline-flex;
+    align-items:center;
+    gap:5px;
+    max-width:100%;
+    color:#b2c5ce;
+    font-size:13px;
+    font-weight:500;
+    line-height:1.4;
+    overflow-wrap:anywhere;
+  }
+  .project-icon {
+    flex:none;
+    width:16px;
+    height:auto;
+    image-rendering:pixelated;
+  }
+</style>

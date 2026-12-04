@@ -7,7 +7,8 @@ import { h } from './lib/dom.js';
 import { beijingDate, beijingDateTime } from './lib/time.js';
 
 const TYPE_LABEL = { deletion: '删除', correction: '更正' };
-const STATUS_LABEL = { received: '已收到', processed: '已处理', rejected: '已驳回', handled: '已处理' };
+const STATUS_LABEL = { received: '已收到', processed: '已处理', rejected: '已驳回', handled: '已处理', pending: '待审核', approved: '已通过' };
+const TENURE_LABEL = { lt1y: '1 年以内', '1-3y': '1–3 年', '3-5y': '3–5 年', gt5y: '5 年以上' };
 
 const $ = selector => document.querySelector(selector);
 const bootView = $('#boot-view');
@@ -22,6 +23,7 @@ const loginStatus = $('#login-status');
 const appView = $('#app-view');
 const logoutButton = $('#logout-button');
 const userLabel = $('#user-label');
+const tabRevisions = $('#tab-revisions');
 const tabRequests = $('#tab-requests');
 const tabContacts = $('#tab-contacts');
 const refreshButton = $('#refresh-button');
@@ -40,10 +42,11 @@ const state = {
   busy: false,
 };
 
-const initialTab = new URLSearchParams(location.search).get('tab') === 'contacts' ? 'contacts' : 'requests';
-state.tab = initialTab;
-tabRequests.classList.toggle('active', initialTab === 'requests');
-tabContacts.classList.toggle('active', initialTab === 'contacts');
+const initialTab = new URLSearchParams(location.search).get('tab');
+state.tab = initialTab === 'contacts' ? 'contacts' : initialTab === 'requests' ? 'requests' : 'revisions';
+tabRevisions.classList.toggle('active', state.tab === 'revisions');
+tabRequests.classList.toggle('active', state.tab === 'requests');
+tabContacts.classList.toggle('active', state.tab === 'contacts');
 
 function setStatus(element, message, isError = false) {
   element.textContent = message || '';
@@ -94,6 +97,7 @@ function setTab(tab) {
   state.tab = tab;
   state.selected = null;
   state.items = [];
+  tabRevisions.classList.toggle('active', tab === 'revisions');
   tabRequests.classList.toggle('active', tab === 'requests');
   tabContacts.classList.toggle('active', tab === 'contacts');
   queueDetail.replaceChildren(h('div', { class: 'empty' }, '选择左侧一条记录'));
@@ -103,19 +107,33 @@ function setTab(tab) {
 function renderList() {
   queueList.replaceChildren();
   if (!state.items.length) {
-    queueList.append(h('p', { class: 'empty' }, state.tab === 'requests' ? '暂无待处理申请' : '暂无待处理消息'));
+    const empty = state.tab === 'revisions'
+      ? '暂无待处理修订'
+      : state.tab === 'requests'
+        ? '暂无待处理申请'
+        : '暂无待处理消息';
+    queueList.append(h('p', { class: 'empty' }, empty));
   }
   state.items.forEach(item => {
-    const title = state.tab === 'requests'
-      ? `${TYPE_LABEL[item.type] || item.type} · ${item.receipt.slice(0, 8)}…`
-      : (item.contact || '未留联系方式');
+    let title;
+    let meta;
+    if (state.tab === 'revisions') {
+      title = `修订 · ${item.companyName || item.companyId || item.reviewId}`;
+      meta = `评分 ${item.oldScore} → ${item.newScore}`;
+    } else if (state.tab === 'requests') {
+      title = `${TYPE_LABEL[item.type] || item.type} · ${item.receipt.slice(0, 8)}…`;
+      meta = (item.message || '').slice(0, 42);
+    } else {
+      title = item.contact || '未留联系方式';
+      meta = (item.message || '').slice(0, 42);
+    }
     queueList.append(h('button', {
       type: 'button',
       class: 'item' + (state.selected?.id === item.id ? ' active' : ''),
       onClick: () => selectItem(item),
     },
       h('div', { class: 'item-head' }, h('strong', {}, title), h('span', {}, beijingDate(item.createdAt))),
-      h('div', { class: 'item-meta' }, (item.message || '').slice(0, 42)),
+      h('div', { class: 'item-meta' }, meta),
     ));
   });
   queueCount.textContent = `共 ${state.items.length} 条`;
@@ -136,8 +154,115 @@ function selectItem(item) {
 }
 
 function renderDetail(item) {
+  if (state.tab === 'revisions') return renderRevision(item);
   if (state.tab === 'contacts') return renderContact(item);
   return renderRequest(item);
+}
+
+function diffRow(label, before, after) {
+  return h('tr', {},
+    h('th', {}, label),
+    h('td', { class: 'diff-from' }, before || '—'),
+    h('td', { class: 'diff-to' }, after || '—'),
+  );
+}
+
+function renderRevision(item) {
+  const tenureBefore = TENURE_LABEL[item.oldTenure] || item.oldTenure || '—';
+  const tenureAfter = TENURE_LABEL[item.newTenure] || item.newTenure || '—';
+  queueDetail.replaceChildren(
+    h('h2', {}, '修订申请'),
+    field('状态', STATUS_LABEL[item.status] || item.status),
+    field('提交时间', beijingDateTime(item.createdAt)),
+    field('公司', item.companyName || item.companyId),
+    field('项目', item.projectName || '—'),
+    field('公司 ID', item.companyId),
+    field('评价 ID', item.reviewId),
+    h('table', { class: 'diff-table revision-diff' },
+      h('thead', {}, h('tr', {}, h('th', {}, '字段'), h('th', {}, '线上版本'), h('th', {}, '修改后'))),
+      h('tbody', {},
+        diffRow('评分', `${item.oldScore} 星`, `${item.newScore} 星`),
+        diffRow('在职时长', tenureBefore, tenureAfter),
+        diffRow('正文', item.oldComment, item.newComment),
+      ),
+    ),
+    h('div', { class: 'actions' },
+      actionButton('通过修订', () => handleRevisionApprove(item), 'primary'),
+      actionButton('拒绝修订', () => handleRevisionReject(item), 'danger'),
+    ),
+    h('p', { class: 'status', id: 'detail-status', role: 'status' }),
+  );
+}
+
+async function handleRevisionApprove(item) {
+  if (state.busy) return;
+  if (!window.confirm('确认通过这条修订？公开评价会立即更新并标记「已更正」。')) return;
+  setBusy(true);
+  setStatus(detailStatus(), '正在更新公开评价…');
+  try {
+    const target = await resolveReview(item);
+    const review = JSON.parse(target.file.content);
+    const nextTenure = item.newTenure || '';
+    const alreadyApplied = Number(review.score) === Number(item.newScore) &&
+      review.comment === item.newComment &&
+      String(review.profile?.tenure || '') === nextTenure;
+
+    let commitSha = '';
+    if (!alreadyApplied) {
+      const next = {
+        ...review,
+        score: item.newScore,
+        comment: item.newComment,
+        revision: Number(review.revision || 1) + 1,
+      };
+      const profile = { ...(next.profile || {}) };
+      if (nextTenure) profile.tenure = nextTenure;
+      else delete profile.tenure;
+      if (Object.keys(profile).length) next.profile = profile;
+      else delete next.profile;
+
+      const updated = await state.client.putFile(config.owner, config.publicRepo, target.path, {
+        message: `data: revise ${item.reviewId}`,
+        content: JSON.stringify(next, null, 2) + '\n',
+        sha: target.file.sha,
+        branch: config.publicBranch,
+      });
+      commitSha = updated?.commit?.sha || '';
+    }
+
+    try {
+      await state.api.processRevision(item.id, {
+        action: 'approve',
+        commitSha,
+      });
+    } catch (error) {
+      throw new Error(`已写入公开仓 ${item.reviewId}，但修订状态记录失败，请重试。${error.message}`);
+    }
+    setStatus(globalStatus, `已通过修订：${item.reviewId}`);
+    await loadItems();
+  } catch (error) {
+    setStatus(detailStatus(), describeError(error), true);
+  } finally {
+    setBusy(false);
+  }
+}
+
+async function handleRevisionReject(item) {
+  if (state.busy) return;
+  const note = window.prompt('填写拒绝修订的说明（必填，只进内部记录）');
+  if (note === null) return;
+  if (!note.trim()) { setStatus(detailStatus(), '拒绝说明不能为空', true); return; }
+  setBusy(true);
+  setStatus(detailStatus(), '正在拒绝修订…');
+  try {
+    await state.api.processRevision(item.id, { action: 'reject', note: note.trim() });
+    setStatus(globalStatus, '已拒绝修订');
+    await loadItems();
+  } catch (error) {
+    setStatus(detailStatus(), describeError(error), true);
+  } finally {
+    setBusy(false);
+  }
 }
 
 function renderRequest(item) {
@@ -324,9 +449,11 @@ async function loadItems() {
   setStatus(globalStatus, '正在加载…');
   state.selected = null;
   queueDetail.replaceChildren(h('div', { class: 'empty' }, '选择左侧一条记录'));
-  state.items = state.tab === 'requests'
-    ? (await state.api.listRequests('received')).items || []
-    : (await state.api.listContacts('received')).items || [];
+  state.items = state.tab === 'revisions'
+    ? (await state.api.listRevisions('pending')).items || []
+    : state.tab === 'requests'
+      ? (await state.api.listRequests('received')).items || []
+      : (await state.api.listContacts('received')).items || [];
   renderList();
   setStatus(globalStatus, '');
 }
@@ -417,6 +544,7 @@ bootLogin.addEventListener('click', () => {
   showLogin();
   tokenInput.focus();
 });
+tabRevisions.addEventListener('click', () => setTab('revisions'));
 tabRequests.addEventListener('click', () => setTab('requests'));
 tabContacts.addEventListener('click', () => setTab('contacts'));
 refreshButton.addEventListener('click', () => loadItems().catch(handleError));

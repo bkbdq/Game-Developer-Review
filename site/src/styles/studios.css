@@ -77,6 +77,24 @@
 .studio-layout .studio-reviews { max-width:900px; padding-top:26px; }
 .studio-reviews .reviews { gap:10px; }
 .studio-reviews .review { margin:0; }
+.review-sort { display:flex; gap:6px; margin:0 0 12px; }
+.review-sort button {
+  min-height:36px; padding:6px 13px; border:1px solid #476171; border-radius:4px;
+  background:#203644; color:#c6d8df; font:inherit; font-size:13px; cursor:pointer;
+}
+.review-sort button[aria-selected="true"] { border-color:#78d3d9; background:#2c4b59; color:#e9fbfa; }
+.review-actions { display:flex; align-items:center; margin-top:12px; }
+.like-button {
+  display:inline-flex; align-items:center; gap:6px; min-height:36px; padding:5px 11px;
+  border:1px solid #476171; border-radius:4px; background:transparent; color:#b9ced8;
+  font:inherit; font-size:12px; cursor:pointer;
+}
+.like-button:hover:enabled { border-color:#78d3d9; color:#dff8f7; }
+.like-button.is-liked { border-color:#5d7d8a; color:#9fb6c1; cursor:default; }
+.like-button b { color:#a5dbdf; font-weight:700; }
+@media (max-width:680px) {
+  .review-sort button,.like-button { min-height:44px; }
+}
 .studio-stat { background:#203442; border:1px solid #3a5060; padding:16px 18px; border-radius:5px; margin-bottom:12px; }
 .studio-stat h3 { color:#e8f0f4; font-size:16px; margin-bottom:11px; }
 .studio-stat-average { display:flex; gap:6px; align-items:baseline; color:#b0c4d0; font-size:13px; margin-bottom:12px; }

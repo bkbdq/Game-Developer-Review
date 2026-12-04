@@ -37,7 +37,11 @@ const titles = projectsByStudio.get(company.slug) ?? [];
     <section id="reviews" class="project-reviews studio-reviews" aria-labelledby="reviews-title">
       <div class="discovery-section-head"><h2 id="reviews-title"><i aria-hidden="true"></i>开发者评价<small id="matches" aria-live="polite">{reviews.length}</small></h2></div>
       {rating.rated && <div class="filters"><label>项目<select id="project"><option value="">全部项目</option><option value="anonymous">匿名项目</option>{projects.map(p=><option value={p.id}>{p.name}</option>)}</select></label></div>}
-      <div class="reviews">
+      {reviews.length>0 && <div class="review-sort" role="tablist" aria-label="评价排序">
+        <button type="button" role="tab" aria-selected="true" data-review-sort="helpful">最有帮助</button>
+        <button type="button" role="tab" aria-selected="false" data-review-sort="latest">最新</button>
+      </div>}
+      <div class="reviews" data-reviews>
         {ordered.map(r=>{
           const projectId = rating.rated && r.projectId && projectNames.has(r.projectId) ? r.projectId : undefined;
           return <ReviewCard review={r} showTenure={rating.rated}
@@ -60,6 +64,7 @@ const titles = projectsByStudio.get(company.slug) ?? [];
   </div>
 </Layout>
 <script>
+  import { setupReviewActions } from '../../lib/review-actions';
   const selects = Array.from(document.querySelectorAll<HTMLSelectElement>('.filters select'));
   const reviews = Array.from(document.querySelectorAll<HTMLElement>('.review'));
   function applyFilters() {
@@ -86,4 +91,5 @@ const titles = projectsByStudio.get(company.slug) ?? [];
   }
   window.addEventListener('hashchange',markSection);
   markSection();
+  setupReviewActions();
 </script>

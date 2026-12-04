@@ -4,7 +4,7 @@ interface Props { review: Review; projectName?: string; projectFilter?: string; 
 const {review:r,projectName,projectFilter,showTenure=false}=Astro.props;
 const tenure = showTenure && label(taxonomy.tenures, r.profile?.tenure);
 ---
-<article class="panel review" data-project={projectFilter}>
+<article class="panel review" id={`review-${r.id}`} data-project={projectFilter} data-review-id={r.id} data-published-at={r.publishedAt}>
   <div class="review-line">
     <span class="review-score"><span aria-hidden="true">★</span> {r.score} 星</span>
     <span class="review-stamp">{r.revision > 1 && <em class="review-revised">已更正</em>}<time datetime={r.publishedAt.slice(0,7)}>{month(r.publishedAt)}</time></span>
@@ -18,6 +18,12 @@ const tenure = showTenure && label(taxonomy.tenures, r.profile?.tenure);
     </span>}
     {tenure && <span>{tenure}</span>}
   </div>}
+  <footer class="review-actions">
+    <button type="button" class="like-button" data-like-review={r.id} aria-pressed="false" aria-label="这条评价有帮助">
+      <span data-like-label>有帮助</span>
+      <b data-like-count hidden>0</b>
+    </button>
+  </footer>
 </article>
 
 <style>

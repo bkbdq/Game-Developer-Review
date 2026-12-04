@@ -55,9 +55,11 @@ const pendingList = $('#pending-list');
 const loadMoreButton = $('#load-more');
 const pendingCount = $('#pending-count');
 const overviewPending = $('#overview-pending');
+const overviewRevisions = $('#overview-revisions');
 const overviewRequests = $('#overview-requests');
 const overviewContacts = $('#overview-contacts');
 const countPending = $('#count-pending');
+const countRevisions = $('#count-revisions');
 const countRequests = $('#count-requests');
 const countContacts = $('#count-contacts');
 const tabPending = $('#tab-pending');
@@ -126,7 +128,7 @@ const state = {
   aliasIndex: new Map(),
   pending: [],
   pendingTotal: 0,
-  counts: { pending: 0, requests: 0, contacts: 0, changes: 0 },
+  counts: { pending: 0, revisions: 0, requests: 0, contacts: 0, changes: 0 },
   staging: loadStaging(),
   changes: loadChanges(),
   selectedChangeId: null,
@@ -174,10 +176,12 @@ function showApp() {
 function renderOverview() {
   state.counts.changes = state.changes.length;
   countPending.textContent = String(state.counts.pending);
+  countRevisions.textContent = String(state.counts.revisions);
   countRequests.textContent = String(state.counts.requests);
   countContacts.textContent = String(state.counts.contacts);
   countChanges.textContent = String(state.changes.length);
   overviewPending.classList.toggle('has-items', state.counts.pending > 0);
+  overviewRevisions.classList.toggle('has-items', state.counts.revisions > 0);
   overviewRequests.classList.toggle('has-items', state.counts.requests > 0);
   overviewContacts.classList.toggle('has-items', state.counts.contacts > 0);
   overviewChanges.classList.toggle('has-items', state.changes.length > 0);
@@ -190,6 +194,7 @@ async function refreshOverview() {
     state.counts = {
       ...state.counts,
       pending: summary.pending || 0,
+      revisions: summary.revisions || 0,
       requests: summary.requests || 0,
       contacts: summary.contacts || 0,
     };
@@ -1052,6 +1057,7 @@ async function loadData() {
   state.selectedChangeId = null;
   state.counts = {
     pending: state.pendingTotal,
+    revisions: summary.revisions || 0,
     requests: summary.requests || 0,
     contacts: summary.contacts || 0,
     changes: state.changes.length,
@@ -1147,7 +1153,7 @@ function signOut(message = '') {
   state.api = null;
   state.pending = [];
   state.pendingTotal = 0;
-  state.counts = { pending: 0, requests: 0, contacts: 0 };
+  state.counts = { pending: 0, revisions: 0, requests: 0, contacts: 0, changes: 0 };
   renderOverview();
   state.companies = new Map();
   state.aliasIndex = new Map();

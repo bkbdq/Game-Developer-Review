@@ -64,6 +64,10 @@ export function createApi(token, base = DEFAULT_BASE) {
     processRequest: (id, payload) => request(`/requests/${encodeURIComponent(id)}`, {
       method: 'POST', body: payload,
     }),
+    listRevisions: (status = 'pending') => request(`/revisions?status=${encodeURIComponent(status)}`),
+    processRevision: (id, payload) => request(`/revisions/${encodeURIComponent(id)}`, {
+      method: 'POST', body: payload,
+    }),
     listContacts: (status = 'received') => request(`/contacts?status=${encodeURIComponent(status)}`),
     handleContact: (id, payload = {}) => request(`/contacts/${encodeURIComponent(id)}`, {
       method: 'POST', body: { action: 'handle', ...payload },

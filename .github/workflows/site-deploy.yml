@@ -30,6 +30,8 @@ jobs:
       SITE_BASE: /
       PUBLIC_REVIEW_REQUEST_ENDPOINT: https://goodcorp.games/api/requests
       PUBLIC_CONTACT_ENDPOINT: https://goodcorp.games/api/contact
+      PUBLIC_LIKES_ENDPOINT: https://goodcorp.games/api/likes
+      PUBLIC_MANAGE_ENDPOINT: https://goodcorp.games/api/manage
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4

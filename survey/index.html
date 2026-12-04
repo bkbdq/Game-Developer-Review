@@ -95,6 +95,16 @@
     <section id="success-panel" class="panel" hidden>
       <h2 tabindex="-1">提交成功</h2>
       <p>回执编号：<code id="receipt"></code></p>
+      <div id="passphrase-panel" class="passphrase-panel" hidden>
+        <p><strong>修改口令（只显示这一次，请立即保存）</strong></p>
+        <p><code id="passphrase"></code></p>
+        <div class="actions">
+          <button type="button" id="copy-passphrase">复制口令</button>
+          <button type="button" id="download-passphrase" class="ghost">下载口令文件</button>
+          <a id="manage-link" href="https://goodcorp.games/manage/">管理我的评价</a>
+        </div>
+        <p class="hint">距上一次提交或修改满 24 小时，才能再改一次。口令丢失后无法找回，请勿发给别人。</p>
+      </div>
       <p><strong>请立即保存回执。回执只显示这一次。</strong> 经审核通过后，评价会在展示站公开。</p>
       <div class="actions">
         <a id="company-return" class="button" href="https://goodcorp.games/companies/">查看公司目录</a>

@@ -1,9 +1,11 @@
 ---
 import InfoPage from '../components/InfoPage.astro';
 import MessageForm from '../components/MessageForm.astro';
+import { href } from '../lib/data';
 ---
 <InfoPage title="申请删除或更正">
   <MessageForm author />
+  <p class="manage-hint">如果只是想修改评价正文、评分或在职时长，可以直接使用<a href={href('manage/')}>管理我的评价</a>。</p>
   <section class="request-lookup">
     <h2>查询处理状态</h2>
     <p>输入提交申请时使用的回执编号，可以查看已提交申请的处理结果。</p>
@@ -62,6 +64,7 @@ import MessageForm from '../components/MessageForm.astro';
   });
 </script>
 <style>
+  .manage-hint { color:#b5c9d4; font-size:14px; }
   .request-lookup { border-top:1px solid #526675; margin-top:24px; padding-top:20px; }
   .status-form { display: grid; gap: 12px; margin: 18px 0; }
   .status-form label { display: grid; gap: 4px; }

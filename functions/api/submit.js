@@ -10,6 +10,7 @@ import {
   isUuid,
 } from '../_lib/core.js';
 import { verifyChallenge } from '../_lib/pow.js';
+import { passphraseFor, hashPassphrase } from '../_lib/passphrase.js';
 
 const JSON_HEADERS = { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' };
 
@@ -106,6 +107,8 @@ export async function onRequestPost({ request, env }) {
   if (existing && existing.id !== input.submissionId) return fail('DUPLICATE', 409);
 
   const submittedAt = new Date().toISOString();
+  const passphrase = await passphraseFor(input.submissionId, env);
+  const passphraseHash = await hashPassphrase(passphrase);
   const submission = {
     schemaVersion: 1,
     submissionId: input.submissionId,
@@ -132,8 +135,8 @@ export async function onRequestPost({ request, env }) {
   };
 
   await env.DB.prepare(
-    `INSERT INTO submissions (id, payload, status, flags, ip_hash, dedupe_hash, created_at)
-     VALUES (?, ?, 'pending', ?, ?, ?, ?)
+    `INSERT INTO submissions (id, payload, status, flags, ip_hash, dedupe_hash, created_at, updated_at, company_id, passphrase_hash)
+     VALUES (?, ?, 'pending', ?, ?, ?, ?, ?, ?, ?)
      ON CONFLICT(id) DO NOTHING`,
   ).bind(
     input.submissionId,
@@ -142,16 +145,42 @@ export async function onRequestPost({ request, env }) {
     ipHash,
     fingerprint,
     submittedAt,
+    submittedAt,
+    input.companyId || null,
+    passphraseHash,
   ).run();
 
-  if (wantsJson) return json({ ok: true, receipt: input.submissionId }, 202);
+  const manageUrl = `${String(env.SITE_ORIGIN || 'https://goodcorp.games').replace(/\/$/, '')}/manage/`;
 
+  if (wantsJson) return json({ ok: true, receipt: input.submissionId, passphrase, manageUrl }, 202);
+
+  const passFile = passphraseFile(input.submissionId, passphrase, manageUrl, submittedAt);
   return page(
     '提交成功',
     `<h1>提交成功</h1><p>回执编号：<code>${escapeHtml(input.submissionId)}</code></p>` +
-    `<p>内容将在人工审核后展示。请保存回执编号，便于后续查询或删除。</p><p><a href="/">再提交一条</a></p>`,
+    `<p><strong>修改口令（只显示这一次，请立即保存）：</strong><code>${escapeHtml(passphrase)}</code></p>` +
+    `<p><a href="${escapeHtml(manageUrl)}">管理我的评价</a> · <a download="goodcorp-评价口令.txt" href="data:text/plain;charset=utf-8,${encodeURIComponent(passFile)}">下载口令文件</a></p>` +
+    `<p>内容将在人工审核后展示。修改需要重新审核，且距上一次提交或修改满 24 小时才能再改一次。</p><p><a href="/">再提交一条</a></p>`,
     202,
   );
+}
+
+function passphraseFile(receipt, passphrase, manageUrl, submittedAt) {
+  const submittedDate = new Intl.DateTimeFormat('sv-SE', { timeZone: 'Asia/Shanghai' }).format(new Date(submittedAt));
+  return [
+    'GoodCorp 评价口令',
+    '',
+    `提交编号：${receipt}`,
+    `修改口令：${passphrase}`,
+    `管理地址：${manageUrl}`,
+    `提交时间：${submittedDate}`,
+    '',
+    '说明：',
+    '· 凭这个文件可以修改或补充这次评价；',
+    '· 修改需要人工审核，审核通过后才会更新；',
+    '· 距上一次提交或修改满 24 小时，才能再改一次；',
+    '· 文件不会再次提供，丢失后无法找回，请勿发给别人。',
+  ].join('\n');
 }
 
 export function onRequestOptions() {

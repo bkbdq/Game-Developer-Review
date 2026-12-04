@@ -8,15 +8,26 @@ const DEFAULT_ORIGINS = [
 
 export const isUuid = value => UUID.test(String(value || ''));
 
-export function json(body, status = 200) {
+export function corsHeaders(request) {
+  const origin = request?.headers.get('Origin');
+  if (!origin) return {};
+  return {
+    'Access-Control-Allow-Origin': origin,
+    'Access-Control-Allow-Methods': 'GET, POST, OPTIONS',
+    'Access-Control-Allow-Headers': 'Content-Type, Accept',
+    Vary: 'Origin',
+  };
+}
+
+export function json(body, status = 200, request = null) {
   return new Response(JSON.stringify(body), {
     status,
-    headers: { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' },
+    headers: { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store', ...corsHeaders(request) },
   });
 }
 
-export function fail(status, code, message) {
-  return json({ ok: false, code, message }, status);
+export function fail(status, code, message, request = null) {
+  return json({ ok: false, code, message }, status, request);
 }
 
 export function cleaned(value, max) {

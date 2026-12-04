@@ -46,8 +46,8 @@ export async function approveSubmission(db, { id, reviewId, companyId, reviewer,
 
   const reviewedAt = new Date().toISOString();
   const result = await db.prepare(
-    "UPDATE submissions SET status = 'approved', review_id = ?, reviewer = ?, reviewed_at = ? WHERE id = ? AND status = 'pending'",
-  ).bind(reviewId, reviewer, reviewedAt, id).run();
+    "UPDATE submissions SET status = 'approved', review_id = ?, company_id = ?, reviewer = ?, reviewed_at = ? WHERE id = ? AND status = 'pending'",
+  ).bind(reviewId, companyId, reviewer, reviewedAt, id).run();
   if ((result.meta?.changes || 0) === 0) return conflict('pending');
 
   await db.prepare(
@@ -167,6 +167,76 @@ export async function processRequest(db, { id, action, note, reviewer, reviewId,
   ).run();
 
   return { ok: true, status };
+}
+
+const revisionItem = row => ({
+  id: row.id,
+  submissionId: row.submission_id,
+  reviewId: row.review_id,
+  companyId: row.company_id || '',
+  companyName: row.company_name || '',
+  projectName: row.project_name || '',
+  oldScore: row.old_score,
+  newScore: row.new_score,
+  oldComment: row.old_comment,
+  newComment: row.new_comment,
+  oldTenure: row.old_tenure || '',
+  newTenure: row.new_tenure || '',
+  status: row.status,
+  createdAt: row.created_at,
+  reviewedAt: row.reviewed_at || '',
+  reviewer: row.reviewer || '',
+  resultNote: row.reject_reason || '',
+});
+
+export async function listRevisions(db, { status = 'pending', limit = 50, offset = 0 } = {}) {
+  const [list, total] = await Promise.all([
+    db.prepare(
+      `SELECT id, submission_id, review_id, company_id, company_name, project_name,
+              old_score, new_score, old_comment, new_comment,
+              old_tenure, new_tenure, status, created_at, reviewed_at, reviewer, reject_reason
+       FROM revisions WHERE status = ? ORDER BY created_at ASC LIMIT ? OFFSET ?`,
+    ).bind(status, limit, offset).all(),
+    db.prepare('SELECT COUNT(*) AS count FROM revisions WHERE status = ?').bind(status).first(),
+  ]);
+  return { items: (list.results || []).map(revisionItem), total: total?.count || 0 };
+}
+
+export async function processRevision(db, { id, action, note, reviewer, commitSha = '' }) {
+  if (!['approve', 'reject'].includes(action)) return invalid('未知操作');
+  const row = await db.prepare(
+    `SELECT id, submission_id, review_id, company_id, status FROM revisions WHERE id = ?`,
+  ).bind(id).first();
+  if (!row) return notFound();
+  const targetStatus = action === 'approve' ? 'approved' : 'rejected';
+  if (row.status === targetStatus) return { ok: true, status: row.status };
+  if (row.status !== 'pending') return conflict(row.status);
+
+  const text = String(note || '').trim().slice(0, 500);
+  if (action === 'reject' && !text) return invalid('拒绝修订必须填写说明');
+
+  const reviewedAt = new Date().toISOString();
+  const result = await db.prepare(
+    "UPDATE revisions SET status = ?, reviewed_at = ?, reviewer = ?, reject_reason = ? WHERE id = ? AND status = 'pending'",
+  ).bind(targetStatus, reviewedAt, reviewer, text || null, id).run();
+  if ((result.meta?.changes || 0) === 0) return conflict('pending');
+
+  await db.prepare(
+    `INSERT INTO audit_log (at, action, reviewer, submission_id, review_id, company_id, reason, result, target_type, target_id, details)
+     VALUES (?, ?, ?, ?, ?, ?, ?, 'success', 'revision', ?, ?)`,
+  ).bind(
+    reviewedAt,
+    action === 'approve' ? 'revision_approve' : 'revision_reject',
+    reviewer,
+    row.submission_id,
+    row.review_id,
+    row.company_id || null,
+    text || null,
+    id,
+    commitSha ? JSON.stringify({ commitSha }) : null,
+  ).run();
+
+  return { ok: true, status: targetStatus };
 }
 
 const contactItem = row => ({

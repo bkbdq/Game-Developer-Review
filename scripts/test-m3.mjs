@@ -138,6 +138,7 @@ class TestDb {
     this.db = new DatabaseSync(':memory:');
     this.db.exec(readFileSync(new URL('../survey/migrations/0001_submissions.sql', import.meta.url), 'utf8'));
     this.db.exec(readFileSync(new URL('../survey/migrations/0003_audit_log_enhance.sql', import.meta.url), 'utf8'));
+    this.db.exec(readFileSync(new URL('../survey/migrations/0005_revisions.sql', import.meta.url), 'utf8'));
   }
   prepare(sql) {
     const statement = this.db.prepare(sql);

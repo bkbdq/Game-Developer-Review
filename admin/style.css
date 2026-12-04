@@ -141,7 +141,7 @@ button.danger { background: var(--danger); border-color: var(--danger); color: #
 
 .overview {
   display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-template-columns: repeat(5, minmax(0, 1fr));
   gap: .75rem;
   margin-bottom: 1rem;
 }
@@ -480,6 +480,7 @@ button.small { padding: .3rem .65rem; font-size: .82rem; }
   overflow-wrap: anywhere;
 }
 .diff-to { color: var(--danger); font-weight: 600; overflow-wrap: anywhere; }
+.revision-diff td { white-space: pre-line; }
 .change-project {
   margin-top: .9rem;
   padding: .7rem .8rem;

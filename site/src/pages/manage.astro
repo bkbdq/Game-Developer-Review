@@ -1,0 +1,242 @@
+---
+import InfoPage from '../components/InfoPage.astro';
+---
+<InfoPage title="管理我的评价">
+  <section>
+    <h2>打开我的评价</h2>
+    <p>上传提交成功时下载的口令文件，或粘贴口令。口令只用于本次操作，不会保存在浏览器或链接里。</p>
+    <form id="open-form" class="manage-form">
+      <label>上传口令文件
+        <input type="file" id="pass-file" accept=".txt,text/plain">
+      </label>
+      <label>或粘贴口令
+        <input id="passphrase" autocomplete="off" spellcheck="false" placeholder="gc_..." required>
+      </label>
+      <button type="submit">打开我的评价</button>
+    </form>
+    <p id="open-status" class="status" role="status"></p>
+    <p class="hint">口令丢失后无法找回，只能通过<a href="/contact/">联系我们</a>说明情况；平台无法验证时不能修改。</p>
+  </section>
+
+  <section id="result" hidden>
+    <h2>评价状态</h2>
+    <p id="state-label" class="state-label"></p>
+    <dl id="current" class="review-summary"></dl>
+    <div id="revision-box" class="revision-box" hidden>
+      <h3 id="revision-title">修改审核中</h3>
+      <dl id="revision" class="review-summary"></dl>
+    </div>
+    <p id="cooldown" class="hint" hidden></p>
+    <form id="edit-form" class="manage-form" hidden>
+      <h3>修改这条评价</h3>
+      <label>综合评分
+        <select id="edit-score">
+          <option value="5">5 星 · 非常推荐</option>
+          <option value="4">4 星 · 还不错</option>
+          <option value="3">3 星 · 一般</option>
+          <option value="2">2 星 · 不太行</option>
+          <option value="1">1 星 · 不推荐</option>
+        </select>
+      </label>
+      <label>在职时长（选填）
+        <select id="edit-tenure">
+          <option value="">不填</option>
+          <option value="lt1y">1 年以内</option>
+          <option value="1-3y">1–3 年</option>
+          <option value="3-5y">3–5 年</option>
+          <option value="gt5y">5 年以上</option>
+        </select>
+      </label>
+      <label>评价正文
+        <textarea id="edit-comment" rows="8" required></textarea>
+      </label>
+      <p class="hint">只能修改正文、评分和在职时长；公司与项目归属不能改。修改需要人工审核，通过后才会更新线上内容。</p>
+      <button type="submit">提交修改</button>
+      <p id="edit-status" class="status" role="status"></p>
+    </form>
+  </section>
+</InfoPage>
+<script>
+  const MANAGE_ENDPOINT = import.meta.env.PUBLIC_MANAGE_ENDPOINT || '/api/manage';
+  const TENURE_LABEL: Record<string, string> = {
+    lt1y: '1 年以内', '1-3y': '1–3 年', '3-5y': '3–5 年', gt5y: '5 年以上',
+  };
+  const STATE_LABEL: Record<string, string> = {
+    pending: '审核中',
+    published: '已发布',
+    rejected: '未通过',
+    revision_pending: '修改审核中',
+    revision_rejected: '修改未通过',
+    unavailable: '暂不可用',
+  };
+
+  const openForm = document.querySelector<HTMLFormElement>('#open-form')!;
+  const fileInput = document.querySelector<HTMLInputElement>('#pass-file')!;
+  const passInput = document.querySelector<HTMLInputElement>('#passphrase')!;
+  const openStatus = document.querySelector<HTMLElement>('#open-status')!;
+  const result = document.querySelector<HTMLElement>('#result')!;
+  const stateLabel = document.querySelector<HTMLElement>('#state-label')!;
+  const currentList = document.querySelector<HTMLElement>('#current')!;
+  const revisionBox = document.querySelector<HTMLElement>('#revision-box')!;
+  const revisionTitle = document.querySelector<HTMLElement>('#revision-title')!;
+  const revisionList = document.querySelector<HTMLElement>('#revision')!;
+  const cooldown = document.querySelector<HTMLElement>('#cooldown')!;
+  const editForm = document.querySelector<HTMLFormElement>('#edit-form')!;
+  const editScore = document.querySelector<HTMLSelectElement>('#edit-score')!;
+  const editTenure = document.querySelector<HTMLSelectElement>('#edit-tenure')!;
+  const editComment = document.querySelector<HTMLTextAreaElement>('#edit-comment')!;
+  const editStatus = document.querySelector<HTMLElement>('#edit-status')!;
+  let passphrase = '';
+
+  function setStatus(element: HTMLElement, message: string, isError = false) {
+    element.textContent = message;
+    element.classList.toggle('error', isError);
+  }
+
+  function beijing(value: string) {
+    const time = Date.parse(value || '');
+    if (!Number.isFinite(time)) return '';
+    return new Date(time + 8 * 60 * 60 * 1000).toISOString().replace('T', ' ').slice(0, 16);
+  }
+
+  function month(value: string) {
+    return value ? value.slice(0, 7).replace('-', '.') : '—';
+  }
+
+  function renderList(target: HTMLElement, data: Record<string, string | number>) {
+    const rows = [
+      ['公司', data.companyName || '—'],
+      ['项目', data.projectName || '—'],
+      ['评分', data.score ? `${data.score} 星` : '—'],
+      ['在职时长', TENURE_LABEL[String(data.tenure)] || '—'],
+      ['正文', data.comment || '—'],
+      ['发布日期', data.publishedAt ? month(String(data.publishedAt)) : '—'],
+    ];
+    target.replaceChildren(...rows.flatMap(([label, value]) => {
+      const dt = document.createElement('dt');
+      dt.textContent = label;
+      const dd = document.createElement('dd');
+      dd.textContent = String(value);
+      return [dt, dd];
+    }));
+  }
+
+  async function call(action: string, extra: Record<string, unknown> = {}) {
+    const response = await fetch(MANAGE_ENDPOINT, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+      body: JSON.stringify({ passphrase, action, ...extra }),
+    });
+    const data = await response.json().catch(() => ({}));
+    if (!response.ok || data.ok !== true) {
+      const error = new Error(data.message || `HTTP ${response.status}`) as Error & { code?: string; nextAllowedAt?: string };
+      error.code = data.code || '';
+      error.nextAllowedAt = data.nextAllowedAt || '';
+      throw error;
+    }
+    return data;
+  }
+
+  function show(data: any) {
+    result.hidden = false;
+    stateLabel.textContent = STATE_LABEL[data.state] || data.state || '';
+    renderList(currentList, data);
+    const revision = data.revision;
+    if (revision) {
+      revisionBox.hidden = false;
+      revisionTitle.textContent = data.state === 'revision_rejected' ? '修改未通过' : '修改审核中';
+      renderList(revisionList, revision);
+    } else {
+      revisionBox.hidden = true;
+    }
+
+    const canEdit = Boolean(data.canEdit);
+    editForm.hidden = !canEdit;
+    if (canEdit) {
+      const source = revision || data;
+      editScore.value = String(source.score || 5);
+      editTenure.value = String(source.tenure || '');
+      editComment.value = String(source.comment || '');
+      cooldown.hidden = true;
+    } else if (data.nextAllowedAt && data.state !== 'revision_pending' && data.state !== 'unavailable') {
+      cooldown.hidden = false;
+      cooldown.textContent = `距上次提交或修改不足 24 小时，可修改时间：${beijing(data.nextAllowedAt)}（北京时间）。`;
+    } else if (data.state === 'revision_pending') {
+      cooldown.hidden = false;
+      cooldown.textContent = '修改正在审核中，暂时不能再改。';
+    } else {
+      cooldown.hidden = true;
+    }
+    if (data.state === 'unavailable' && data.message) {
+      cooldown.hidden = false;
+      cooldown.textContent = data.message;
+    }
+  }
+
+  async function open() {
+    setStatus(openStatus, '正在打开…');
+    try {
+      const data = await call('view');
+      show(data);
+      setStatus(openStatus, '');
+    } catch (error: any) {
+      result.hidden = true;
+      setStatus(openStatus, error.message || '口令不正确', true);
+    }
+  }
+
+  fileInput.addEventListener('change', async () => {
+    const file = fileInput.files?.[0];
+    if (!file) return;
+    const text = await file.text();
+    const match = text.match(/gc_[0-9a-f]{64}/);
+    if (match) passInput.value = match[0];
+    else setStatus(openStatus, '文件里没有找到有效口令。', true);
+  });
+
+  openForm.addEventListener('submit', event => {
+    event.preventDefault();
+    passphrase = passInput.value.trim();
+    if (!passphrase) { setStatus(openStatus, '请上传口令文件或粘贴口令。', true); return; }
+    open();
+  });
+
+  editForm.addEventListener('submit', async event => {
+    event.preventDefault();
+    setStatus(editStatus, '正在提交修改…');
+    try {
+      await call('update', {
+        score: Number(editScore.value),
+        comment: editComment.value,
+        tenure: editTenure.value,
+      });
+      await open();
+      setStatus(openStatus, '修改已提交，等待人工审核。');
+    } catch (error: any) {
+      if (error.code === 'COOLDOWN' && error.nextAllowedAt) {
+        setStatus(editStatus, `距上次提交或修改不足 24 小时，可修改时间：${beijing(error.nextAllowedAt)}（北京时间）。`, true);
+      } else {
+        setStatus(editStatus, error.message || '提交失败，请稍后重试。', true);
+      }
+    }
+  });
+</script>
+<style>
+  .manage-form { display:grid; gap:12px; margin:16px 0; max-width:620px; }
+  .manage-form label { display:grid; gap:5px; }
+  .manage-form input,.manage-form select,.manage-form textarea {
+    width:100%; padding:9px 10px; border:1px solid #546c7a; border-radius:3px;
+    background:#142936; color:inherit; font:inherit;
+  }
+  .manage-form button { justify-self:start; min-height:44px; }
+  .manage-form button { border:0; border-radius:4px; background:#9ae1e3; color:#122b38; padding:0 18px; font-weight:700; cursor:pointer; }
+  .status { min-height:1.4em; }
+  .status.error { color:#ffabac; }
+  .hint { color:#b5c9d4; font-size:13px; }
+  .state-label { font-size:18px; color:#a5e7e1; font-weight:700; }
+  .review-summary { display:grid; grid-template-columns:6em minmax(0,1fr); gap:6px 12px; margin:12px 0; }
+  .review-summary dt { color:#9fb6c1; }
+  .review-summary dd { margin:0; white-space:pre-line; overflow-wrap:anywhere; }
+  .revision-box { border-top:1px solid #395160; margin-top:18px; padding-top:14px; }
+  @media (max-width:680px) { .review-summary { grid-template-columns:1fr; gap:2px; } .review-summary dd { margin-bottom:8px; } }
+</style>

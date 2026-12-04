@@ -147,6 +147,15 @@ button.ghost {
   background:#11212e; overflow-wrap:anywhere;
 }
 
+.passphrase-panel {
+  margin: 1rem 0;
+  padding: 1rem;
+  border: 1px dashed var(--accent);
+  border-radius: 8px;
+}
+
+.passphrase-panel .hint { color: var(--muted); font-size: .9rem; }
+
 .hp {
   position: absolute;
   left: -9999px;

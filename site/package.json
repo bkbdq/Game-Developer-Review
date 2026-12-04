@@ -5,7 +5,7 @@
   "scripts": {
     "dev": "astro dev",
     "build": "astro build",
-    "postbuild": "node --experimental-strip-types --test tests/public-project-status.test.mjs tests/project-stats.test.mjs",
+    "postbuild": "node --experimental-strip-types --test tests/public-project-status.test.mjs tests/project-stats.test.mjs tests/review-sort.test.mjs",
     "test:courier": "node --experimental-strip-types --test tests/courier.test.mjs",
     "preview": "astro preview"
   },

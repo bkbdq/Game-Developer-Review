@@ -8,6 +8,7 @@ const iso = time => new Date(time).toISOString();
  * - rejected 30 天删除、pending 90 天删除
  * - 30 天后清空 ip_hash 与 payload.meta.ipHash
  * - 申请/联系记录处理完 90 天删除，联系方式 30 天清空
+ * - 点赞去重记录（含网络地址摘要）与口令尝试记录 30 天删除；点赞总数长期保留
  */
 export async function runCleanup(db, now = Date.now()) {
   const steps = [
@@ -46,6 +47,14 @@ export async function runCleanup(db, now = Date.now()) {
     ],
     [
       'UPDATE contact_messages SET contact = NULL WHERE contact IS NOT NULL AND created_at < ?',
+      iso(now - 30 * DAY),
+    ],
+    [
+      'DELETE FROM like_guards WHERE created_at < ?',
+      iso(now - 30 * DAY),
+    ],
+    [
+      'DELETE FROM manage_attempts WHERE created_at < ?',
       iso(now - 30 * DAY),
     ],
   ];

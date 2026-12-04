@@ -4,6 +4,11 @@ const submitButton = document.querySelector('#submit-button');
 const cancelButton = document.querySelector('#cancel-button');
 const successPanel = document.querySelector('#success-panel');
 const receiptEl = document.querySelector('#receipt');
+const passphrasePanel = document.querySelector('#passphrase-panel');
+const passphraseEl = document.querySelector('#passphrase');
+const copyPassphraseButton = document.querySelector('#copy-passphrase');
+const downloadPassphraseButton = document.querySelector('#download-passphrase');
+const manageLink = document.querySelector('#manage-link');
 const againButton = document.querySelector('#again-button');
 const fallbackPanel = document.querySelector('#fallback-panel');
 const fallbackStatus = document.querySelector('#fallback-status');
@@ -49,6 +54,9 @@ let saveTimer = null;
 let companyIndex = new Map();
 let companyNames = [];
 const companySlugs = new Map();
+let lastPassphrase = '';
+let lastReceipt = '';
+let lastSubmittedAt = null;
 
 function setStatus(message, isError = false) {
   statusEl.textContent = message;
@@ -374,20 +382,49 @@ function clearTimers() {
   controller = null;
 }
 
-function showSuccess(submissionId) {
+function showSuccess(result) {
   clearTimers();
   setBusy(false);
   setStatus('');
   form.hidden = true;
   fallbackPanel.hidden = true;
   successPanel.hidden = false;
-  receiptEl.textContent = submissionId;
+  const receipt = result.receipt || form.elements.namedItem('submissionId').value;
+  receiptEl.textContent = receipt;
+  lastReceipt = receipt;
+  lastPassphrase = String(result.passphrase || '');
+  lastSubmittedAt = new Date();
+  if (lastPassphrase) {
+    passphraseEl.textContent = lastPassphrase;
+    passphrasePanel.hidden = false;
+    manageLink.href = result.manageUrl || new URL('manage/', siteBase).href;
+  } else {
+    passphrasePanel.hidden = true;
+  }
   const slug = companySlugs.get(form.elements.namedItem('companyId').value);
   companyReturn.href = new URL(slug ? 'company/' + encodeURIComponent(slug) + '/' : 'companies/', siteBase).href;
   companyReturn.textContent = slug ? '查看公司主页' : '查看公司目录';
   clearTimeout(saveTimer);
   try { localStorage.removeItem(DRAFT_KEY); } catch { /* 忽略 */ }
   successPanel.querySelector('h2').focus();
+}
+
+function passphraseFileText() {
+  const submittedDate = new Intl.DateTimeFormat('sv-SE', { timeZone: 'Asia/Shanghai' }).format(lastSubmittedAt || new Date());
+  return [
+    'GoodCorp 评价口令',
+    '',
+    `提交编号：${lastReceipt}`,
+    `修改口令：${lastPassphrase}`,
+    `管理地址：${new URL('manage/', siteBase).href}`,
+    `提交时间：${submittedDate}`,
+    '',
+    '说明：',
+    '· 凭这个文件可以修改或补充这次评价；',
+    '· 修改需要人工审核，审核通过后才会更新；',
+    '· 距上一次提交或修改满 24 小时，才能再改一次；',
+    '· 文件不会再次提供，丢失后无法找回，请勿发给别人。',
+  ].join('\n');
 }
 
 function showFallback(message) {
@@ -449,7 +486,7 @@ form.addEventListener('submit', async event => {
 
   try {
     const result = await attempt(payload);
-    showSuccess(result.receipt || payload.submissionId);
+    showSuccess({ ...result, receipt: result.receipt || payload.submissionId });
     return;
   } catch (error) {
     if (error.status === 429) {
@@ -479,7 +516,7 @@ form.addEventListener('submit', async event => {
 
   try {
     const result = await attempt(payload);
-    showSuccess(result.receipt || payload.submissionId);
+    showSuccess({ ...result, receipt: result.receipt || payload.submissionId });
   } catch (error) {
     if (error.status === 429) {
       clearTimers();
@@ -505,6 +542,11 @@ againButton.addEventListener('click', () => {
   draftNote.hidden = true;
   form.hidden = false;
   successPanel.hidden = true;
+  passphrasePanel.hidden = true;
+  passphraseEl.textContent = '';
+  lastPassphrase = '';
+  lastReceipt = '';
+  lastSubmittedAt = null;
   document.querySelector('#submissionId').value = '';
   document.querySelector('#challenge').value = '';
   document.querySelector('#nonce').value = '';
@@ -513,6 +555,29 @@ againButton.addEventListener('click', () => {
   startedAt = Date.now();
   setStatus('');
   form.elements.namedItem('company')?.focus();
+});
+
+copyPassphraseButton.addEventListener('click', async () => {
+  if (!lastPassphrase) return;
+  try {
+    await navigator.clipboard.writeText(lastPassphrase);
+    copyPassphraseButton.textContent = '已复制';
+    setTimeout(() => { copyPassphraseButton.textContent = '复制口令'; }, 1600);
+  } catch {
+    copyPassphraseButton.textContent = '复制失败，请手动选择';
+    setTimeout(() => { copyPassphraseButton.textContent = '复制口令'; }, 2400);
+  }
+});
+
+downloadPassphraseButton.addEventListener('click', () => {
+  if (!lastPassphrase) return;
+  const blob = new Blob([passphraseFileText()], { type: 'text/plain;charset=utf-8' });
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement('a');
+  link.href = url;
+  link.download = 'goodcorp-评价口令.txt';
+  link.click();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
 });
 
 retryButton.addEventListener('click', () => {

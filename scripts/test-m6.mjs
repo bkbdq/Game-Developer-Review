@@ -158,7 +158,7 @@ const cleanupDb = {
   },
 };
 await runCleanup(cleanupDb, Date.UTC(2026, 11, 1));
-assert.equal(steps.length, 9);
+assert.equal(steps.length, 11);
 assert.ok(steps[0].sql.includes("status = 'approved'"));
 assert.ok(steps[1].sql.includes("status = 'rejected'"));
 assert.ok(steps[2].sql.includes("status = 'pending'"));
@@ -168,5 +168,7 @@ assert.ok(steps[5].sql.includes('UPDATE contact_messages SET ip_hash'));
 assert.ok(steps[6].sql.includes('FROM requests'));
 assert.ok(steps[7].sql.includes('FROM contact_messages'));
 assert.ok(steps[8].sql.includes('contact = NULL'));
+assert.ok(steps[9].sql.includes('like_guards'));
+assert.ok(steps[10].sql.includes('manage_attempts'));
 
 console.log('M6 申请 / 联系 / 清理测试通过');

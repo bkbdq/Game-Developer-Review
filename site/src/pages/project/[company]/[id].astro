@@ -22,7 +22,17 @@ const writeUrl = surveyUrl(p.company,p.name);
     <a class="review-cta" href={writeUrl}>评价这个项目 <span aria-hidden="true">→</span></a>
   </div></header>
   <section class="project-reviews" aria-labelledby="project-reviews"><div class="discovery-section-head"><h2 id="project-reviews"><i aria-hidden="true"></i>全部项目评价<small>{p.count}</small></h2></div>
-    {p.reviews.map(r=><ReviewCard review={r} showTenure={p.rated}/>)}
+    {p.count>0 && <div class="review-sort" role="tablist" aria-label="评价排序">
+      <button type="button" role="tab" aria-selected="true" data-review-sort="helpful">最有帮助</button>
+      <button type="button" role="tab" aria-selected="false" data-review-sort="latest">最新</button>
+    </div>}
+    <div class="reviews" data-reviews>
+      {p.reviews.map(r=><ReviewCard review={r} showTenure={p.rated}/>)}
+    </div>
     {p.count===0 && <div class="project-empty">这个项目还没有公开评价<div><a class="review-cta" href={writeUrl}>成为第一个评价的人</a></div></div>}
   </section>
 </Layout>
+<script>
+  import { setupReviewActions } from '../../../lib/review-actions';
+  setupReviewActions();
+</script>
